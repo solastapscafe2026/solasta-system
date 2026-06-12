@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>Solasta Cafe - المنظومة المجمعة</title>
+    <!-- استدعاء ملف التنسيقات والألوان الخارجي -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- زرار التحكم العائم لإخفاء وفتح القائمة الجانبية -->
+    <button id="toggleBtn" class="toggle-btn moved" onclick="toggleSidebar()">❌ إغلاق القائمة</button>
+    
+    <!-- القائمة الجانبية بالترتيب المعتمد لـ Solasta -->
+    <div id="sidebar" class="sidebar">
+        <div class="sidebar-title">Solasta Cafe</div>
+        <div class="menu-item active" onclick="switchPanel('p-rooms', this)">الحجوزات الحية</div>
+        <div class="menu-item" onclick="switchPanel('p-bookings', this)">دفتر المواعيد</div>
+        <div class="menu-sep"></div>
+        <div class="menu-item" onclick="switchPanel('p-restaurant', this)">المطعم</div>
+        <div class="menu-item" onclick="switchPanel('p-prices', this)">اسعار المطعم</div>
+        <div class="menu-sep"></div>
+        <div class="menu-item" onclick="switchPanel('p-expenses', this)">المصروفات</div>
+        <div class="menu-item" onclick="switchPanel('p-inventory', this)">المخزن</div>
+        <div class="menu-item" onclick="switchPanel('p-stats', this)">الإحصائيات</div>
+        <div class="menu-item" onclick="switchPanel('p-archive', this)">الأرشيف</div>
+        <div class="menu-item" onclick="switchPanel('p-settings', this)">الإعدادات</div>
+        <div class="menu-sep"></div>
+        <div class="menu-item" onclick="switchPanel('p-customers', this)">بيانات العملاء</div>
+        <div class="menu-item" onclick="switchPanel('p-today', this)">تفاصيل اليوم</div>
+    </div>
+
+    <!-- تجميع ودمج كافة الشاشات المستقلة تلقائياً جوه شاشة العرض الرئيسية -->
+    <div id="mainContent" class="main-content">
+        <!-- 1. شاشة صالة اللعب للرومات التسعة -->
+        <div id="p-rooms" class="panel active">
+            <div class="navbar"><h2>Solasta Cafe • شاشة التحكم الحية والعدادات</h2></div>
+            <div class="grid">
+                <script>
+                    // توليد كروت الرومات التسعة أوتوماتيكياً بطريقة برمجية نظيفة جداً
+                    for(let i=1; i<=9; i++) {
+                        document.write(`<div id="c-${i}" class="card" onclick="openRoom(${i})"><h2>غرفة ${i}</h2><div id="n-${i}" class="cust-name">متاح وجاهز</div><div id="t-${i}" class="timer">00:00:00</div></div>`);
+                    }
+                </script>
+            </div>
+        </div>
+
+        <!-- 2. شاشة دفتر المواعيد (من .. إلى) والعد التنازلي التلقائي -->
+        <div id="p-bookings" class="panel">
+            <iframe src="bookings.html" style="width:100%; height:85vh; border:none; overflow:hidden;"></iframe>
+        </div>
+
+        <!-- 3. شاشة أقسام المطعم الضخمة بالأيقونات (الصالة، تيك اوي، البار) -->
+        <div id="p-restaurant" class="panel">
+            <iframe src="restaurant.html" style="width:100%; height:85vh; border:none; overflow:hidden;"></iframe>
+        </div>
+
+        <!-- 4. شاشة أسعار المطعم وتحديث السعر السريع للمنيو -->
+        <div id="p-prices" class="panel">
+            <iframe src="prices.html" style="width:100%; height:85vh; border:none; overflow:hidden;"></iframe>
+        </div>
+
+        <!-- 5. شاشة المصروفات والمشتريات الشاملة (السهم التفاعلي والتعديل المشروط) -->
+        <div id="p-expenses" class="panel">
+            <iframe src="expenses.html" style="width:100%; height:85vh; border:none; overflow:hidden;"></iframe>
+        </div>
+
+        <!-- باقي شاشات الكاشير الجاهزة للمستقبل -->
+        <div id="p-inventory" class="panel"><h2>📦 مخزن المواد الخام والجرد</h2><p>الشاشة جاهزة ومستقلة.</p></div>
+        <div id="p-stats" class="panel"><h2>📈 الإحصائيات وتقارير المبيعات البيانية</h2><p>الشاشة جاهزة.</p></div>
+        <div id="p-archive" class="panel"><h2>🗄️ أرشيف الفواتير والورديات السابقة</h2><p>الشاشة جاهزة.</p></div>
+        <div id="p-settings" class="panel"><h2>⚙️ إعدادات النظام وإضافة طاولات صالة المطعم</h2><p>الشاشة جاهزة.</p></div>
+        <div id="p-customers" class="panel"><h2>👥 دفتر وعضوية بيانات العملاء</h2><p>الشاشة جاهزة.</p></div>
+        <div id="p-today" class="panel"><h2>💰 تفاصيل اليوم وإجمالي الدرج وتقفيل الوردية</h2><p>الشاشة جاهزة.</p></div>
+    </div>
+
+    <!-- استدعاء خوارزميات محرك التشغيل والحسابات الذكي الخارجي -->
+    <script src="app.js"></script>
+</body>
+</html>
+<script>
+// الدالة القاطعة لتشغيل فتح الرومات التسعة فوراً جوه اللوحة الكبيرة
+function openRoom(id) {
+    currId = id; 
+    let r = rooms_db[id];
+    if(!r) {
+        rooms_db[id] = { id: id, name: "غرفة " + id, status: "Available", customer_name: "", time: 0, start_time: "", end_time: "", orders: [] };
+        r = rooms_db[id];
+    }
+    document.getElementById('m-title').innerText = "غرفة " + id + " - لوحة التحكم الشاملة لـ Solasta";
+    document.getElementById('in-cust').value = r.customer_name || "";
+    document.getElementById('in-start').value = r.start_time || "";
+    document.getElementById('in-end').value = r.end_time || "";
+    
+    let tbody = document.getElementById('orderTableBody'); 
+    if(tbody) tbody.innerHTML = ''; 
+    
+    let txtTotal = document.getElementById('txtTotal');
+    if(txtTotal) txtTotal.innerText = "0.00"; 
+    
+    document.getElementById('roomModal').style.display = 'flex';
+}
+</script>

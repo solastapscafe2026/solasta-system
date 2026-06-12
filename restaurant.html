@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        body { padding: 10px; background: #f8fafc; }
+    </style>
+</head>
+<body>
+    <!-- الشاشة الرئيسية للمطعم (3 كروت ضخمة ومكبرة بالأيقونات) -->
+    <div id="rest-main-view" class="grid" style="grid-template-columns: repeat(3, 320px); gap: 30px; justify-content: center; margin-top: 20px;">
+        <div class="card" onclick="openSection('tables')" style="min-height: 240px; padding: 40px 20px; display: flex; flex-direction: column; justify-content: center; align-items: center; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.05); cursor: pointer; background:#fff;">
+            <div style="font-size: 70px; margin-bottom: 15px;">🍽️</div>
+            <h2 style="font-size: 34px; margin: 0 0 10px 0; font-weight: bold; color:#0284c7;">الصالة</h2>
+        </div>
+        <div class="card" onclick="openSection('takeaway')" style="min-height: 240px; padding: 40px 20px; display: flex; flex-direction: column; justify-content: center; align-items: center; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.05); cursor: pointer; background:#fff;">
+            <div style="font-size: 70px; margin-bottom: 15px;">🛵</div>
+            <h2 style="font-size: 34px; margin: 0 0 10px 0; font-weight: bold; color:#16a34a;">تيك اوي</h2>
+        </div>
+        <div class="card" onclick="openSection('bar')" style="min-height: 240px; padding: 40px 20px; display: flex; flex-direction: column; justify-content: center; align-items: center; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.05); cursor: pointer; background:#fff;">
+            <div style="font-size: 70px; margin-bottom: 15px;">🍸</div>
+            <h2 style="font-size: 34px; margin: 0 0 10px 0; font-weight: bold; color:#dc2626;">البار</h2>
+        </div>
+    </div>
+
+    <!-- شاشة عرض الطاولات (تفتح عند الضغط على الصالة) -->
+    <div id="rest-tables-view" style="display:none; text-align: center;">
+        <button class="btn" style="width:auto; background:#64748b; margin-bottom:25px; padding: 10px 20px; color:#fff;" onclick="backToMain()">⬅ رجوع للأقسام الرئيسية</button>
+        <div id="tables-container" class="grid" style="grid-template-columns: repeat(4, 240px); gap: 20px; justify-content: center;">
+            <!-- الطاولات بيتم توليدها تلقائياً من الإعدادات لايف -->
+        </div>
+    </div>
+
+    <!-- شاشة عرض خيارات البار (تفتح عند الضغط على البار) -->
+    <div id="rest-bar-view" style="display:none; text-align:center;">
+        <button class="btn" style="width:auto; background:#64748b; margin-bottom:25px; padding: 10px 20px; color:#fff;" onclick="backToMain()">⬅ رجوع للأقسام الرئيسية</button>
+        <div class="grid" style="grid-template-columns: repeat(2, 300px); gap: 25px; justify-content:center;">
+            <div class="card" style="border-color:#ea580c; min-height: 180px; border-radius: 16px; background:#fff; cursor: pointer;" onclick="parent.openMenuModal('البار - منيو الاستاف')"><h2>👤 منيو استاف</h2><div class="cust-name" style="font-size: 16px; font-weight: bold; color: #ea580c;">طلبات الموظفين بالتكلفة</div></div>
+            <div class="card" style="border-color:#0284c7; min-height: 180px; border-radius: 16px; background:#fff; cursor: pointer;" onclick="parent.openMenuModal('البار - منيو المكان العادي')"><h2>🥤 منيو المكان العادي</h2><div class="cust-name" style="font-size: 16px; font-weight: bold; color: #0284c7;">بيع مباشر للجمهور</div></div>
+        </div>
+    </div>
+
+    <script>
+        // دالات التنقل والعرض لشاشات المطعم
+        function openSection(section) {
+            document.getElementById('rest-main-view').style.display = 'none';
+            document.getElementById('rest-tables-view').style.display = 'none';
+            document.getElementById('rest-bar-view').style.display = 'none';
+            if(section === 'tables') {
+                document.getElementById('rest-tables-view').style.display = 'block';
+                if(typeof parent.renderTablesView === 'function') parent.renderTablesView();
+            } else if(section === 'bar') {
+                document.getElementById('rest-bar-view').style.display = 'block';
+            } else if(section === 'takeaway') {
+                parent.openMenuModal('طلب تيك اوي خارجي');
+            }
+        }
+        function backToMain() {
+            document.getElementById('rest-main-view').style.display = 'grid';
+            document.getElementById('rest-tables-view').style.display = 'none';
+            document.getElementById('rest-bar-view').style.display = 'none';
+        }
+    </script>
+</body>
+</html>
