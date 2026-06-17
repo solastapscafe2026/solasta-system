@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>Solasta Cafe 🛒 - وحدة تسجيل المشتريات والوارد الشهري للمالك</title>
+    <style>
+        :root { --bg: #f8fafc; --card: #ffffff; --border: #cbd5e1; --primary: #1e293b; --success: #16a34a; --danger: #ef4444; --warning: #f59e0b; }
+        body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); padding: 25px; margin: 0; direction: rtl; }
+        .hms-container { max-width: 1100px; margin: 0 auto; background: var(--card); border: 1px solid var(--border); padding: 25px; border-radius: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.03); }
+        .header-box { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #cbd5e1; padding-bottom: 12px; margin-bottom: 20px; }
+        .radar-btn { background: #0f172a; color: #fff; border: none; padding: 6px 15px; border-radius: 20px; font-size: 11px; font-weight: bold; cursor: pointer; }
+        .form-control { width: 100%; height: 38px; padding: 6px 12px; background: #fff; color: #000; border: 1px solid var(--border); border-radius: 6px; font-weight: bold; font-size: 13px; box-sizing: border-box; margin-top: 4px; margin-bottom: 15px; text-align: center; }
+        .btn-success-smart { background: var(--success); color: #fff; border: none; padding: 10px 30px; border-radius: 6px; font-weight: bold; font-size: 14px; cursor: pointer; display: flex; align-items: center; gap: 5px; float: left; margin-top: 5px; }
+        .table-container { margin-top: 30px; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: #fff; }
+        .table-title { background: #fff; padding: 12px 15px; font-size: 14px; font-weight: bold; color: #0f172a; border-bottom: 1px solid var(--border); text-align: right; }
+        table { width: 100%; border-collapse: collapse; font-size: 13px; color: #000; }
+        th, td { padding: 12px; text-align: center; border-bottom: 1px solid #e2e8f0; }
+        th { background: #1e293b; color: #94a3b8; font-weight: bold; }
+        td { font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <div class="hms-container">
+        <!-- رأس الوحدة والشعار المفرود المطابق لصفحة الكاشير -->
+        <div class="header-box">
+            <button class="radar-btn">رادار فحص زيادة الأسعار لايف</button>
+            <h2 style="margin:0; font-size:16px; font-weight:bold; color:#1e293b;">Solasta Cafe 🛒 - وحدة تسجيل المشتريات والوارد الشهري للمالك</h2>
+        </div>
+        
+        <!-- خانات الإدخال المفرودة بكامل عرض الشاشة الفخم كطلبك -->
+        <div style="text-align: right;">
+            <label style="font-size: 11px; font-weight: bold; color: #64748b;">🎯 الخامة المطلوبة بالمخزن (كتابة حرة):</label>
+            <input type="text" id="smart-owner-item-name" class="form-control" placeholder="اكتب اسم البضاعة أو المصروف هنا (مثال: بن كولومبي، كهرباء، حسنة)">
+        </div>
+
+        <div style="text-align: right;">
+            <label style="font-size: 11px; font-weight: bold; color: #64748b;">📦 الكمية:</label>
+            <input type="number" id="smart-owner-item-qty" class="form-control" value="1">
+        </div>
+
+        <div style="text-align: right;">
+            <label style="font-size: 11px; font-weight: bold; color: #64748b;">💰 السعر الجديد للوحدة:</label>
+            <input type="number" id="smart-owner-item-price" class="form-control" placeholder="السعر">
+        </div>
+
+        <button class="btn-success-smart" onclick="saveOwnerPurchaseToWarehouseAndMonthlySmart()">✓ قيد الفاتورة</button>
+        <div style="clear:both;"></div>
+
+        <!-- جدول جرد المراقبة الـ 6 خانات الملوكي والمفرود -->
+        <div class="table-container">
+            <div class="table-title">📊 دفتر جرد المشتريات الشهري ومراقبة فروق الأسعار لايف:</div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>التاريخ والوقت</th>
+                        <th>اسم الخامة المخزنية</th>
+                        <th>الكمية الواردة</th>
+                        <th>السعر القديم بالسيستم</th>
+                        <th>السعر الجديد المورد</th>
+                        <th>حالة السعر التلقائية</th>
+                    </tr>
+                </thead>
+                <tbody id="smart-owner-purchase-tbody">
+                    <tr><td colspan="6" style="color: #94a3b8; padding: 15px; font-weight: 500;">لا يوجد فواتير مسجلة اليوم بالدفتر</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        let owner_monthly_expenses_db = JSON.parse(localStorage.getItem('owner_monthly_expenses_db')) || [];
+
+        function saveOwnerPurchaseToWarehouseAndMonthlySmart() {
+            let name = document.getElementById('smart-owner-item-name').value.trim();
+            let qtyInput = document.getElementById('smart-owner-item-qty').value;
+            let price = parseFloat(document.getElementById('smart-owner-item-price').value);
+
+            if(!name || isNaN(price) || price <= 0) {
+                alert("🛑 برجاء كتابة البيان وتحديد السعر الإجمالي أولاً قبل القيد!");
+                return;
+            }
+
+            // رادار كشف وفرز النثريات والخدمات لمنع توريدها للمخزن أوتوماتيكياً
+            let isNathrayat = false;
+            let keywords = ["كهرباء", "كهربا", "مياه", "ميه", "غاز", "نت", "انترنت", "حسنة", "حسنه", "خير", "مرتب", "مرتبات", "إيجار", "ايجار", "نثريات", "صيانة", "صيانه", "إصلاح", "تصليح"];
+            keywords.forEach(word => { if(name.toLowerCase().includes(word)) isNathrayat = true; });
+
+            let finalQtyDisplay = "1";
+
+            if (isNathrayat) {
+                finalQtyDisplay = "-";
+            } else {
+                let qty = parseFloat(qtyInput) || 1;
+                finalQtyDisplay = qty.toString();
+                let stock = JSON.parse(localStorage.getItem('global_warehouse_stock_db')) || {};
+                if (!stock[name]) { stock[name] = { name: name, qty: 0 }; }
+                stock[name].qty += qty;
+                localStorage.setItem('global_warehouse_stock_db', JSON.stringify(stock));
+            }
+
+            // قيد الفاتورة وعزل القيمة المالية عن تقفيل الكاشير اليومي وترحيلها للشهرية
+            owner_monthly_expenses_db.unshift({
+                name: name,
+                qty: finalQtyDisplay,
+                cost: price,
+                date: new Date().toLocaleTimeString('ar-EG', {hour: '2-digit', minute:'2-digit'}) + " - " + new Date().toLocaleDateString('ar-EG')
+            });
+            localStorage.setItem('owner_monthly_expenses_db', JSON.stringify(owner_monthly_expenses_db));
+
+            document.getElementById('smart-owner-item-name').value = '';
+            document.getElementById('smart-owner-item-price').value = '';
+            document.getElementById('smart-owner-item-qty').value = '1';
+            renderOwnerPurchasesTableLiveSmart();
+            alert("✓ تم قيد الفاتورة بنجاح ملوكي وتحديث أرصدة المخزن والجدول!");
+        }
+
+        function renderOwnerPurchasesTableLiveSmart() {
+            let tbody = document.getElementById('smart-owner-purchase-tbody');
+            if(!tbody) return; 
+            tbody.innerHTML = '';
+            
+            if(owner_monthly_expenses_db.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" style="color:#94a3b8; padding: 15px; font-weight: 500;">لا يوجد فواتير مسجلة اليوم بالدفتر</td></tr>';
+                return;
+            }
+            owner_monthly_expenses_db.forEach(task => {
+                let tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td style="color:#475569;">${task.date}</td>
+                    <td>${task.name}</td>
+                    <td>${task.qty}</td>
+                    <td style="color:#475569;">-</td>
+                    <td style="color:var(--success); font-weight:bold;">${task.cost} ج</td>
+                    <td><span style="background:#f0fdf4; color:#16a34a; padding:2px 8px; border-radius:12px; font-size:10px;">✓ معتمد شهري</span></td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        window.onload = function() { 
+            renderOwnerPurchasesTableLiveSmart(); 
+        };
+    </script>
+</body>
+</html>

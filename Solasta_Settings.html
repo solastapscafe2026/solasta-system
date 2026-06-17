@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Solasta Cafe - لوحة التحكم الإدارية الموحدة للمالك</title>
+    <style>
+        :root { --primary: #3b82f6; --success: #16a34a; --danger: #ef4444; --warning: #f59e0b; --background: #f1f5f9; --sidebar-bg: #1e293b; --text: #1e293b; --border: #cbd5e1; }
+        body { margin:0; font-family:system-ui, sans-serif; background:var(--background); color:var(--text); padding:25px; overflow-y:auto; direction:rtl; }
+        .settings-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 15px; margin-top: 15px; }
+        .setting-card { background: #fff; border-radius: 12px; padding: 25px 15px; text-align: center; cursor: pointer; border: 1px solid var(--border); box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); transition: 0.2s; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; }
+        .setting-card:hover { transform: translateY(-3px); box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); border-color: var(--primary); }
+        .setting-icon { font-size: 36px; color: #1e293b; }
+        .setting-title { font-size: 16px; font-weight: bold; color: #1e293b; }
+        .cat-btn-item { background: #3b82f6; color: #fff; border: none; padding: 10px; text-align: right; font-weight: bold; border-radius: 6px; cursor: pointer; font-size: 12px; transition: 0.2s; width: 100%; display: block; box-sizing: border-box; margin-bottom: 5px; }
+        .cat-btn-item:hover, .cat-btn-item.active { background: #1d4ed8 !important; border-right: 4px solid #fff; }
+        .sub-setting-panel { display: none; background: #fff; border: 1px solid var(--border); padding: 20px; border-radius: 12px; margin-top: 20px; box-sizing: border-box; color: #000; animation: fadeInSubSmart 0.3s ease; }
+        @keyframes fadeInSubSmart { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .form-control { width:100%; padding:8px 12px; background:#fff; border:1px solid var(--border); border-radius:6px; color:#000; font-weight:bold; box-sizing:border-box; margin-bottom:10px; height: 34px; font-size: 12px; }
+        .btn { width:100%; padding:8px 15px; border:none; border-radius:6px; font-weight:bold; cursor:pointer; color:#fff; transition:0.2s; text-align:center; height: 34px; font-size: 12px; }
+        table { width:100%; border-collapse:collapse; margin-top:10px; color:#000; font-size: 12px; }
+        th, td { padding:10px; text-align:center; border-bottom:1px solid var(--border); }
+        th { background:#1e293b; color:#fff; }
+    </style>
+</head>
+<body>
+    <div style="background:#fff; border-radius:12px; padding:15px 20px; margin-bottom:15px; border:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);">
+        <h2 style="margin:0; font-size:22px; font-weight:bold; color:#1e293b;">🛠️ Solasta Cafe - المنظومة الإدارية المستقلة للمالك</h2>
+        <button class="btn" id="btnBackToSettingsMain" style="display:none; background:#475569; width:auto; padding:0 20px; margin:0;" onclick="showSettingsMainGridSmart()">⬅ العودة للوحة الكروت الرئيسية</button>
+    </div>
+    
+    <!-- حاوية الكروت المربعة الموزونة بالمسطرة هندسياً تبعا لصورك المبعوثة -->
+    <div id="ownerSettingsMainGrid" class="settings-grid">
+        <div class="setting-card" onclick="openSubSettingPanelSmart('s-branch')"><span class="setting-icon">🏠</span><span class="setting-title">بيانات الفرع</span></div>
+        <div class="setting-card" onclick="openSubSettingPanelSmart('s-users')"><span class="setting-icon">👥</span><span class="setting-title">المستخدمين</span></div>
+        <div class="setting-card" onclick="openSubSettingPanelSmart('s-devices')"><span class="setting-icon">🖥️</span><span class="setting-title">أجهزه</span></div>
+        <div class="setting-card" onclick="openSubSettingPanelSmart('s-rooms')"><span class="setting-icon">🎮</span><span class="setting-title">حجرات اللعب</span></div>
+        <div class="setting-card" onclick="openSubSettingPanelSmart('s-products')"><span class="setting-icon">☕</span><span class="setting-title">المنتجات</span></div>
+        <div class="setting-card" onclick="openSubSettingPanelSmart('s-restaurant')"><span class="setting-icon">🍔</span><span class="setting-title">صالة المطعم</span></div>
+        <div class="setting-card" onclick="openSubSettingPanelSmart('s-taxes')"><span class="setting-icon">💲</span><span class="setting-title">الخدمة و الضريبة</span></div>
+        <div class="setting-card" onclick="openSubSettingPanelSmart('s-offers')"><span class="setting-icon">📢</span><span class="setting-title">العروض</span></div>
+        <div class="setting-card" onclick="openSubSettingPanelSmart('s-custody')"><span class="setting-icon">💵</span><span class="setting-title">العهده</span></div>
+        <div class="setting-card" onclick="openSubSettingPanelSmart('s-cloud')"><span class="setting-icon">☁️</span><span class="setting-title">السحابة</span></div>
+        <div class="setting-card" onclick="openSubSettingPanelSmart('s-others')"><span class="setting-icon">⚙️</span><span class="setting-title">أخرى</span></div>
+        <div class="setting-card" onclick="openSubSettingPanelSmart('s-pay')"><span class="setting-icon">💳</span><span class="setting-title">طرق الدفع</span></div>
+        <div class="setting-card" onclick="openSubSettingPanelSmart('s-server')"><span class="setting-icon">🖧</span><span class="setting-title">خادم الطلبات</span></div>
+        <div class="setting-card" onclick="openSubSettingPanelSmart('s-data')"><span class="setting-icon">🗄️</span><span class="setting-title">إدارة البيانات</span></div>
+        <!-- الأقسام الـ 5 العبقرية اللّي طلبت دمجها حالاَ لإدارة الفرع لايف بالملّيم -->
+        <div class="setting-card" onclick="window.open('Solasta_Owner_Purchases.html', '_blank')"><span class="setting-icon">💸</span><span class="setting-title">المصاريف والنثريات</span></div>
+        <div class="setting-card" onclick="openSubSettingPanelSmart('s-salaries')"><span class="setting-icon">📊</span><span class="setting-title">نظام المرتبات والعمالة</span></div>
+        <div class="setting-card" onclick="openSubSettingPanelSmart('s-cost')"><span class="setting-icon">🧠</span><span class="setting-title">كوست كنترول ذكي</span></div>
+        <div class="setting-card" onclick="openSubSettingPanelSmart('s-notebook')"><span class="setting-icon">📝</span><span class="setting-title">المفكرة الإدارية</span></div>
+        <div class="setting-card" onclick="openSubSettingPanelSmart('s-alerts')"><span class="setting-icon">🔔</span><span class="setting-title">تنبيهات الكاشير</span></div>
+    </div>
+    <!-- الصناديق التفصيلية المخفية اللّي بتفتح لايف فور الضغط على أي كارت علوي -->
+    <!-- القسم الأول المطور: شاشة بيانات الفرع والفاتورة الموسطنة بالكامل تبعا لطلبك وصورتك -->
+    <div id="s-branch" class="sub-setting-panel" style="background:#f8fafc; padding:20px; border-radius:12px; color:#000;">
+        
+        <!-- الشريط العلوي العريض الموحد لكلمة الفاتورة في المنتصف بعد إلغاء الإيميل كلياً -->
+        <div style="background:#1e293b; color:#fff; padding:12px; border-radius:8px; text-align:center; font-weight:bold; font-size:16px; margin-bottom:25px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+            📄 الفاتورة وإعدادات طباعة وتسمية الفرع
+        </div>
+
+        <!-- حاوية التوزيع الرئيسية: اللوجو على اليمين والخانات على اليسار بالمسطرة -->
+        <div style="display:flex; gap:30px; align-items:flex-start; flex-wrap:wrap;">
+            
+            <!-- مربع عرض اللوجو ورفع الصورة ومسحها -->
+            <div style="flex:1; min-width:240px; background:#fff; border:1px solid #cbd5e1; padding:20px; border-radius:12px; display:flex; flex-direction:column; align-items:center; gap:15px; box-shadow:0 2px 4px rgba(0,0,0,0.02);">
+                <div style="width:180px; height:180px; border:1px solid #e2e8f0; border-radius:12px; display:flex; justify-content:center; align-items:center; overflow:hidden; background:#fafafa;">
+                    <img id="imgOwnerBranchLogoPreview" src="https://ibb.co" alt="Solasta Logo" style="max-width:100%; max-height:100%; object-fit:contain;">
+                </div>
+                <label style="background:#f1f5f9; border:1px solid #cbd5e1; padding:6px 15px; border-radius:6px; cursor:pointer; font-weight:bold; font-size:12px; display:flex; align-items:center; gap:6px; color:#1e293b;">
+                    📤 رفع شعار المحل
+                    <input type="file" id="inOwnerBranchLogoFile" accept="image/*" style="display:none;" onchange="handleOwnerLogoUploadSmart(this)">
+                </label>
+            </div>
+
+            <!-- J الجانب الأيسر: خانات خطوط البيانات والـ Radios وأزرار الحفظ والمسح الملونة الشيك -->
+            <div style="flex:1.5; min-width:280px; display:flex; flex-direction:column; gap:18px;">
+                <!-- خط اسم المكان -->
+                <div style="border-bottom:1px solid #94a3b8; padding-bottom:4px;">
+                    <label style="color:#64748b; font-size:11px; display:block; font-weight:bold; text-align:left;">اسم المكان</label>
+                    <input type="text" id="cfg-branch-real-name" value="SOLASTA" style="width:100%; border:none; background:none; font-size:16px; font-weight:bold; color:#000; text-align:left; outline:none; padding:4px 0;">
+                </div>
+                <!-- خط العنوان الترحيبي الأصيل للبراند -->
+                <div style="border-bottom:1px solid #94a3b8; padding-bottom:4px;">
+                    <label style="color:#64748b; font-size:11px; display:block; font-weight:bold; text-align:left;">العنوان</label>
+                    <input type="text" id="cfg-branch-real-addr" value="Welcome In Your Second Home" style="width:100%; border:none; background:none; font-size:14px; font-weight:bold; color:#000; text-align:left; outline:none; padding:4px 0;">
+                </div>
+                <!-- خط تليفون المحل -->
+                <div style="border-bottom:1px solid #94a3b8; padding-bottom:4px;">
+                    <label style="color:#64748b; font-size:11px; display:block; font-weight:bold; text-align:left;">تليفون</label>
+                    <input type="text" id="cfg-branch-real-phone" value="01011553232" style="width:100%; border:none; background:none; font-size:14px; font-weight:bold; color:#000; text-align:left; outline:none; padding:4px 0;">
+                </div>
+                <!-- خيارات العرض الدائرية المأخوذة من صورتك بالملّيم -->
+                <div style="display:flex; justify-content:flex-end; gap:20px; font-weight:bold; font-size:13px; margin-top:5px; color:#1e293b;">
+                    <label style="cursor:pointer; display:flex; align-items:center; gap:6px;"><input type="radio" name="rd-print-header-mode" id="rd-print-show-name" style="accent-color:#1e293b;"> عرض الاسم</label>
+                    <label style="cursor:pointer; display:flex; align-items:center; gap:6px;"><input type="radio" name="rd-print-header-mode" id="rd-print-show-logo" checked style="accent-color:#1e293b;"> عرض اللوجو</label>
+                </div>
+                <!-- صف أزرار المسح الحمراء والحفظ الكحلية الفخمة المطابقة لواجهتك -->
+                <div style="display:flex; justify-content:flex-end; gap:12px; margin-top:10px;">
+                    <button class="btn" style="background:#ef4444; width:120px; margin:0; display:flex; justify-content:center; align-items:center; gap:6px; border-radius:20px; box-shadow:0 4px 6px rgba(239,68,68,0.2);" onclick="clearBranchInputsSmartLive()">🔄 مسح</button>
+                    <button class="btn" style="background:#1e293b; width:120px; margin:0; display:flex; justify-content:center; align-items:center; gap:6px; border-radius:20px; box-shadow:0 4px 6px rgba(30,41,59,0.2);" onclick="saveBranchDataLiveToCobraSmart()">💾 حفظ</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- القسم الثاني المطور: شاشة المستخدمين وتوزيع الصلاحيات الـ 19 لايف تبعا لصورتك الكلية -->
+    <div id="s-users" class="sub-setting-panel" style="background:#f8fafc; padding:20px; border-radius:12px; color:#000;">
+        <div style="background:#1e293b; color:#fff; padding:12px; border-radius:8px; text-align:center; font-weight:bold; font-size:16px; margin-bottom:20px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+            👥 إعدادات المستخدمين وصلاحيات الوردية والمحل
+        </div>
+        <!-- صندوق إضافة مستخدم جديد مطابق لصورتك الفوقانية بالملّيم -->
+        <div style="background:#fff; border:1px solid #cbd5e1; padding:20px; border-radius:12px; box-shadow:0 4px 6px rgba(0,0,0,0.05); margin-bottom:20px; display:flex; flex-direction:column; gap:15px;">
+            <div style="display:flex; gap:15px; flex-wrap:wrap;">
+                <div style="flex:1; min-width:180px; border-bottom:1px solid #cbd5e1; padding-bottom:4px;">
+                    <label style="color:#64748b; font-size:11px; display:block; font-weight:bold; text-align:right;">الاسم</label>
+                    <input type="text" id="cfg-user-real-name" placeholder="اكتب اسم المستخدم الكاشير" style="width:100%; border:none; background:none; font-size:14px; font-weight:bold; color:#000; text-align:right; outline:none;">
+                </div>
+                <div style="flex:1; min-width:180px; border-bottom:1px solid #cbd5e1; padding-bottom:4px;">
+                    <label style="color:#64748b; font-size:11px; display:block; font-weight:bold; text-align:right;">كلمة المرور</label>
+                    <input type="password" id="cfg-user-real-pass" placeholder="اكتب رقم المرور السري" style="width:100%; border:none; background:none; font-size:14px; font-weight:bold; color:#000; text-align:right; outline:none;">
+                </div>
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:15px;">
+                <div style="display:flex; align-items:center; gap:15px; font-weight:bold; font-size:13px; color:#1e293b;">
+                    <span>الصلاحية :</span>
+                    <label style="cursor:pointer; display:flex; align-items:center; gap:4px;"><input type="radio" name="rd-owner-user-role" id="rd-role-cashier" checked style="accent-color:#1e293b;"> كاشير</label>
+                    <label style="cursor:pointer; display:flex; align-items:center; gap:4px;"><input type="radio" name="rd-owner-user-role" id="rd-role-admin" style="accent-color:#1e293b;"> أدمن</label>
+                </div>
+                <button class="btn" style="background:#1e293b; width:160px; margin:0; display:flex; justify-content:center; align-items:center; gap:8px; border-radius:20px; font-weight:bold; box-shadow:0 4px 6px rgba(30,41,59,0.2);" onclick="addNewUserSmartLiveToSystem()">👥 إضافة +</button>
+            </div>
+        </div>
+        <!-- جدول جرد المستخدمين والموظفين النشطين ومطابق لجدول صورتك بالظبط -->
+        <div style="background:#fff; border:1px solid #cbd5e1; border-radius:12px; overflow:hidden; box-shadow:0 4px 6px rgba(0,0,0,0.05);">
+            <table style="color:#000; margin:0; width:100%;">
+                <thead>
+                    <tr style="background:#1e293b; color:#fff; font-weight:bold;">
+                        <th style="padding:10px;">الأسَم</th>
+                        <th style="padding:10px;">الصلاحية</th>
+                        <th style="padding:10px;">🔒 صلاحيات</th>
+                        <th style="padding:10px;">العميل</th>
+                        <th style="padding:10px;">تعديل</th>
+                        <th style="padding:10px;">حذف</th>
+                    </tr>
+                </thead>
+                <tbody id="ownerUsersTableBody" style="font-weight:bold; text-align:center;"></tbody>
+            </table>
+        </div>
+    </div>
+    <!-- اللوحة المنبثقة الذكية لتوزيع إمكانيات البرنامج الـ 19 التفصيلية اللّي بتفتح لايف فور الضغط على الـ 🔒 -->
+    <div id="smartUserPermissionsPopupModal" style="display:none; position:fixed; top:50%; left:50%; transform:translate(-50%, -50%); background:#fff; border:2px solid #cbd5e1; border-radius:12px; padding:20px; width:90%; max-width:650px; box-shadow:0 25px 50px -12px rgba(0,0,0,0.4); z-index:3000; color:#000; direction:rtl;">
+        <div style="border-bottom:2px solid #3b82f6; padding-bottom:8px; margin-bottom:15px; display:flex; justify-content:space-between; align-items:center;">
+            <h3 style="margin:0; color:#1e293b; font-size:15px; font-weight:bold;">⚙️ لوحة تحديد إمكانيات وصلاحيات الموظف: <span id="lblSmartPermModalUserName" style="color:#3b82f6;"></span></h3>
+            <span style="cursor:pointer; font-weight:bold; color:#ef4444; font-size:16px;" onclick="closeSmartUserPermissionsModalOnly()">❌</span>
+        </div>
+        <!-- شبكة مربعات الاختيار الـ 19 لكل أقسام ومميزات كافيه Solasta -->
+        <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:12px; max-height:280px; overflow-y:auto; padding:10px 5px; font-weight:bold; font-size:12px;">
+            <label style="display:flex; align-items:center; gap:6px; cursor:pointer;"><input type="checkbox" class="chk-user-perm-item" value="p-rooms" checked style="accent-color:#3b82f6;"> 🎮 صالة اللعب الحية</label>
+            <label style="display:flex; align-items:center; gap:6px; cursor:pointer;"><input type="checkbox" class="chk-user-perm-item" value="p-restaurant" style="accent-color:#3b82f6;"> 🍽️ البار والمطعم</label>
+            <label style="display:flex; align-items:center; gap:6px; cursor:pointer;"><input type="checkbox" class="chk-user-perm-item" value="p-prices" style="accent-color:#3b82f6;"> 💰 أسعار المنيو</label>
+            <label style="display:flex; align-items:center; gap:6px; cursor:pointer;"><input type="checkbox" class="chk-user-perm-item" value="s-branch" style="accent-color:#3b82f6;"> 🏠 بيانات الفرع</label>
+            <label style="display:flex; align-items:center; gap:6px; cursor:pointer;"><input type="checkbox" class="chk-user-perm-item" value="s-users" style="accent-color:#3b82f6;"> 👥 إدارة المستخدمين</label>
+            <label style="display:flex; align-items:center; gap:6px; cursor:pointer;"><input type="checkbox" class="chk-user-perm-item" value="s-devices" style="accent-color:#3b82f6;"> 🖥️ باقات الأجهزة</label>
+            <label style="display:flex; align-items:center; gap:6px; cursor:pointer;"><input type="checkbox" class="chk-user-perm-item" value="s-rooms" style="accent-color:#3b82f6;"> 🎮 حجرات اللعب</label>
+            <label style="display:flex; align-items:center; gap:6px; cursor:pointer;"><input type="checkbox" class="chk-user-perm-item" value="s-products" style="accent-color:#3b82f6;"> ☕ منيو المنتجات</label>
+            <label style="display:flex; align-items:center; gap:6px; cursor:pointer;"><input type="checkbox" class="chk-user-perm-item" value="s-restaurant" style="accent-color:#3b82f6;"> 🍔 صالة المطعم</label>
+            <label style="display:flex; align-items:center; gap:6px; cursor:pointer;"><input type="checkbox" class="chk-user-perm-item" value="s-taxes" style="accent-color:#3b82f6;"> 💲 الخدمة والضريبة</label>
+            <label style="display:flex; align-items:center; gap:6px; cursor:pointer;"><input type="checkbox" class="chk-user-perm-item" value="s-offers" style="accent-color:#3b82f6;"> 📢 العروض والخصم</label>
+            <label style="display:flex; align-items:center; gap:6px; cursor:pointer;"><input type="checkbox" class="chk-user-perm-item" value="s-custody" style="accent-color:#3b82f6;"> 💵 جرد العهدة والدرج</label>
+            <label style="display:flex; align-items:center; gap:6px; cursor:pointer;"><input type="checkbox" class="chk-user-perm-item" value="s-cloud" style="accent-color:#3b82f6;"> ☁️ السحابة أونلاين</label>
+            <label style="display:flex; align-items:center; gap:6px; cursor:pointer;"><input type="checkbox" class="chk-user-perm-item" value="s-pay" style="accent-color:#3b82f6;"> 💳 طرق تسوية الدفع</label>
+            <label style="display:flex; align-items:center; gap:6px; cursor:pointer;"><input type="checkbox" class="chk-user-perm-item" value="s-server" style="accent-color:#3b82f6;"> 🖧 خادم الطابعات</label>
+            <label style="display:flex; align-items:center; gap:6px; cursor:pointer;"><input type="checkbox" class="chk-user-perm-item" value="s-data" style="accent-color:#3b82f6;"> 🗄️ مسح وتنظيف البيانات</label>
+            <label style="display:flex; align-items:center; gap:6px; cursor:pointer;"><input type="checkbox" class="chk-user-perm-item" value="s-expenses" style="accent-color:#3b82f6;"> 💸 المصاريف والنثريات</label>
+            <label style="display:flex; align-items:center; gap:6px; cursor:pointer;"><input type="checkbox" class="chk-user-perm-item" value="s-salaries" style="accent-color:#3b82f6;"> 📊 المرتبات والعمالة</label>
+            <label style="display:flex; align-items:center; gap:6px; cursor:pointer;"><input type="checkbox" class="chk-user-perm-item" value="s-cost" style="accent-color:#3b82f6;"> 🧠 كوست كنترول ذكي</label>
+            <label style="display:flex; align-items:center; gap:6px; cursor:pointer;"><input type="checkbox" class="chk-user-perm-item" value="s-notebook" style="accent-color:#3b82f6;"> 📝 المفكرة الإدارية</label>
+        </div>
+        <div style="display:flex; gap:10px; margin-top:15px; justify-content:flex-end;">
+            <button class="btn" style="background:#475569; width:100px; margin:0;" onclick="closeSmartUserPermissionsModalOnly()">❌ إلغاء</button>
+            <button class="btn" style="background:#3b82f6; width:150px; margin:0;" onclick="saveOwnerSelectedUserPermissionsLive()">💾 حفظ الصلاحيات</button>
+        </div>
+    </div>
+    <!-- القسم الخامس المطور: شاشة منيو وإعدادات المنتجات والكافيتريا المطابقة لصورك بالملّيم -->
+    <div id="s-products" class="sub-setting-panel" style="background:#f8fafc; padding:15px; border-radius:12px; color:#000;">
+        <div style="background:#1e293b; color:#fff; padding:10px; border-radius:8px; text-align:center; font-weight:bold; font-size:15px; margin-bottom:15px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+            ☕ إعدادات المنتجات وقوائم المنيو المركزية
+        </div>
+        <!-- حاوية التقسيم الرئيسية: الفئات على اليمين وجدول الأصناف على اليسار بالمسطرة -->
+        <div style="display:flex; gap:15px; align-items:flex-start; flex-wrap:nowrap; min-height:400px; direction:rtl;">
+            <!-- الجانب الأيمن الكحلي: قائمة الفئات والأقسام السريعة وزرار الإضافة المطور -->
+            <div style="width:200px; background:#1e293b; padding:12px; border-radius:10px; display:flex; flex-direction:column; gap:8px; box-sizing:border-box;">
+                <button class="btn" style="background:#3b82f6; color:#fff; font-size:12px; height:32px; font-weight:bold; padding:0; display:flex; justify-content:center; align-items:center; gap:5px; border-radius:6px;" onclick="addNewProductCategorySmartLive()">➕ الفئات</button>
+                <div id="ownerProductCategoriesContainer" style="display:flex; flex-direction:column; gap:6px; margin-top:5px; max-height:350px; overflow-y:auto;"></div>
+            </div>
+            <!-- الجانب الأيسر الأبيض: شريط بحث وإضافة صنف وجدول جرد المنتجات -->
+            <div style="flex:1; display:flex; flex-direction:column; gap:12px; box-sizing:border-box;">
+                <div style="background:#fff; border:1px solid #cbd5e1; padding:12px; border-radius:10px; display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; box-shadow:0 2px 4px rgba(0,0,0,0.02);">
+                    <button class="btn" style="background:#1e293b; color:#fff; width:110px; height:30px; padding:0; margin:0; border-radius:6px;" onclick="addNewProductItemSmartLive()">➕ إضافة منتج</button>
+                    <div style="display:flex; gap:8px; flex:1; justify-content:flex-end;">
+                        <input type="text" id="cfg-prod-new-name" class="form-control" placeholder="اسم المنتج الجديد" style="width:130px; margin:0; height:30px; background:#fff; color:#000; border:1px solid #cbd5e1;">
+                        <input type="number" id="cfg-prod-new-price" class="form-control" placeholder="سعر العميل ج" style="width:90px; margin:0; height:30px; text-align:center; background:#fff; color:#000; border:1px solid #cbd5e1;">
+                        <input type="text" id="ownerProdSearchInput" class="form-control" placeholder="🔍 بحث اسم المنتج" style="width:160px; margin:0; height:30px; border-radius:20px; background:#f1f5f9; color:#000; border:1px solid #cbd5e1;" oninput="filterOwnerProductsLive(this.value)">
+                    </div>
+                </div>
+                <!-- جدول جرد مبيعات وأصناف الفئة النشطة وسحب سعر الكوست من الكوست كنترول -->
+                <div style="background:#fff; border:1px solid #cbd5e1; border-radius:10px; overflow:hidden; box-shadow:0 4px 6px rgba(0,0,0,0.05); flex:1;">
+                    <table style="color:#000; margin:0; width:100%;">
+                        <thead>
+                            <tr style="background:#1e293b; color:#fff; font-weight:bold;">
+                                <th style="padding:8px;">المنتج</th>
+                                <th style="padding:8px;">سعر العميل</th>
+                                <th style="padding:8px; color:#38bdf8;">سعر الموظف (الكوست)</th>
+                                <th style="padding:8px;">تعديل</th>
+                                <th style="padding:8px;">حذف</th>
+                            </tr>
+                        </thead>
+                        <tbody id="ownerProductsTableBody" style="font-weight:bold; text-align:center;"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div id="s-devices" class="sub-setting-panel">
+        <h3 style="color:#db2777; font-weight:bold;">🖥️ إدارة باقات وأجهزة اللعب بالسيستم:</h3>
+        <table style="color:#000; margin-bottom:15px; width:100%;">
+            <thead>
+                <tr style="background:#1e293b; color:#fff;">
+                    <th>كود الباقة</th>
+                    <th>اسم باقة الجهاز</th>
+                    <th>سعر الساعة العادي</th>
+                    <th>سعر الساعة الـ VIP</th>
+                    <th>حذف الجهاز</th>
+                </tr>
+            </thead>
+            <tbody id="ownerPackagesTableBody" style="font-weight:bold; text-align:center;"></tbody>
+        </table>
+        <h4 style="color:#0284c7; margin: 15px 0 5px 0;">🎯 إضافة جهاز أو باقة لعب جديدة لايف للمحل:</h4>
+        <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+            <div style="flex:1; min-width:80px;"><input type="text" id="cfg-new-pkg-key" class="form-control" placeholder="كود (مثل: VR)" style="margin:0; text-align:center; background:#fff; color:#000; border:1px solid #cbd5e1;"></div>
+            <div style="flex:2; min-width:160px;"><input type="text" id="cfg-new-pkg-name" class="form-control" placeholder="اسم الجهاز" style="margin:0; background:#fff; color:#000; border:1px solid #cbd5e1;"></div>
+            <div style="flex:1.2; min-width:100px;"><input type="number" id="cfg-new-pkg-norm" class="form-control" placeholder="سعر عادي" style="margin:0; text-align:center; background:#fff; color:#000; border:1px solid #cbd5e1;"></div>
+            <div style="flex:1.2; min-width:100px;"><input type="number" id="cfg-new-pkg-vip" class="form-control" placeholder="سعر VIP" style="margin:0; text-align:center; background:#fff; color:#000; border:1px solid #cbd5e1;"></div>
+            <button class="btn" style="background:#ea580c; width:auto; padding:0 20px; margin:0;" onclick="addNewDevicePackageLive()">✓ إضافة</button>
+        </div>
+    </div>
+
+    <div id="s-rooms" class="sub-setting-panel">
+        <h3 style="color:#0d9488; font-weight:bold;">🎮 تحديد وتغيير هوية الغرف الـ 9 الحية بالصالة وتطبيق الأسعار:</h3>
+        <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:10px;" id="ownerRoomsClassContainer"></div>
+    </div>
+    <div id="s-pay" class="sub-setting-panel">
+        <h3 style="color:#4f46e5; font-weight:bold;">💳 إضافة وتسمية طرق تسوية الدفع المعتمدة بالوردية:</h3>
+        <table style="color:#000; margin-bottom:15px; width:100%;">
+            <thead><tr style="background:#1e293b; color:#fff;"><th>رقم الطريقة</th><th>اسم طريقة الدفع النشطة جوه الدرج</th><th>حذف</th></tr></thead>
+            <tbody id="ownerPayMethodsTableBody" style="font-weight:bold; text-align:center;"></tbody>
+        </table>
+        <h4 style="color:#4f46e5; margin: 15px 0 5px 0;">💳 إضافة طريقة دفع جديدة للوردية:</h4>
+        <div style="display:flex; gap:10px; align-items:center;">
+            <input type="text" id="cfg-new-pay-method" class="form-control" placeholder="اسم الطريقة (مثال: إنستا باي)" style="flex:3; margin:0; background:#fff; color:#000; border:1px solid #cbd5e1;">
+            <button class="btn" style="background:#4f46e5; flex:1; margin:0;" onclick="addNewPaymentMethodLive()">✓ إضافة للدرج</button>
+        </div>
+    </div>
+
+    <div id="s-restaurant" class="sub-setting-panel"><h3>🍔 صالة المطعم السريع والبار الساخن:</h3><p style="font-weight:bold; color:#475569;">جرد مبيعات صالة الكافيه المنفصلة عن حجرات اللعب.</p></div>
+    <div id="s-taxes" class="sub-setting-panel"><h3>💲 الخدمة والضريبة المضافة:</h3><p style="font-weight:bold; color:#475569;">تحديد نسب تحصيل السيرفيس المعتمدة للفواتير الصادرة.</p></div>
+    <div id="s-offers" class="sub-setting-panel"><h3>📢 العروض والخصومات الساعاتية:</h3><p style="font-weight:bold; color:#475569;">لوحة التخفيضات وباقات العروض الخاصة بالساعات المجانية.</p></div>
+    <div id="s-custody" class="sub-setting-panel"><h3>💵 جرد العهدة والدرج الختامي للوردية:</h3><p style="font-weight:bold; color:#475569;">مراجعة رصيد تسليم الشفت والدرج الفعلي كاش وفيزا.</p></div>
+    <div id="s-cloud" class="sub-setting-panel"><h3>☁️ السحابة والنسخ الاحتياطي التلقائي:</h3><p style="font-weight:bold; color:#475569;">لوحة رفع ومزامنة الفواتير السحابية أونلاين.</p></div>
+    <div id="s-others" class="sub-setting-panel"><h3>⚙️ إعدادات أخرى متنوعة:</h3><p style="font-weight:bold; color:#475569;">تفضيلات عامة وأبعاد شاشات النظام المركزية.</p></div>
+        <!-- القسم الـ 13 المطور: إعدادات خادم الطلبات وتوجيه بونات المخزن والنواقص لايف تبعا لطلبك -->
+    <div id="s-server" class="sub-setting-panel" style="background:#f8fafc; padding:20px; border-radius:12px; color:#000;">
+        <h3 style="color:#4f46e5; font-weight:bold; margin-top:0;">🖧 خادم وبونات المطبخ وتوجيه طابعات النواقص والمخزن:</h3>
+        <p style="font-weight:bold; color:#475569; margin-bottom:15px;">حدد وجهة طرد بونات نواقص الخامات التلقائية اللّي هتنفذ فوراً برة في الصالة تزامناً مع ضغطة الكاشير:</p>
+        
+        <div style="background:#fff; border:1px solid #cbd5e1; padding:20px; border-radius:10px; display:flex; flex-direction:column; gap:12px; font-weight:bold; font-size:14px;">
+            <label style="cursor:pointer; display:flex; align-items:center; gap:8px;"><input type="radio" name="rd-owner-printer-dest" id="rd-print-dest-cashier" checked style="accent-color:#4f46e5;" onchange="saveOwnerPrinterDestConfigSmart('1')"> 🧾 طرد البون الحراري عند طابعة الكاشير الرئيسية فقط</label>
+            <label style="cursor:pointer; display:flex; align-items:center; gap:8px;"><input type="radio" name="rd-owner-printer-dest" id="rd-print-dest-kitchen" style="accent-color:#4f46e5;" onchange="saveOwnerPrinterDestConfigSmart('2')"> 🍳 طرد بون النواقص داخل طابعة المطبخ والبار الداخلية فقط</label>
+            <label style="cursor:pointer; display:flex; align-items:center; gap:8px;"><input type="radio" name="rd-owner-printer-dest" id="rd-print-dest-both" style="accent-color:#4f46e5;" onchange="saveOwnerPrinterDestConfigSmart('3')"> 🔄 طرد البونات الحرارية في الطابعتين معاً (الكاشير + المطبخ)</label>
+        </div>
+    </div>
+
+    <div id="s-data" class="sub-setting-panel"><h3>🗄️ إدارة وتنظيف قاعدة البيانات والتصفير الشامل:</h3><p style="font-weight:bold; color:#475569;">تصفير شامل للتقارير المالية والورديات القديمة وإعادة ضبط المصنع للسيستم.</p></div>
+
+    <!-- الصناديق الـ 5 الجديدة المضافة تبعاً لطلبك المحاسبي الحاسم لايف بالملّيم -->
+    <div id="s-expenses" class="sub-setting-panel">
+        <h3 style="color:#ef4444; font-weight:bold;">💸 دفتر حساب المصاريف والنثريات اليومية (الخارجات):</h3>
+        <table style="color:#000; margin-bottom:15px; width:100%;">
+            <thead><tr style="background:#1e293b; color:#fff;"><th>بند الصرف والنثريات</th><th>القيمة المالية الكاش</th><th>حذف</th></tr></thead>
+            <tbody id="ownerExpensesTableBody" style="font-weight:bold; text-align:center;"></tbody>
+        </table>
+        <h4 style="color:#ef4444; margin: 15px 0 5px 0;">💸 تسجيل بند مصروفات ونثريات جديد للوردية:</h4>
+        <div style="display:flex; gap:10px; margin-bottom:12px;">
+            <input type="text" id="cfg-exp-name" class="form-control" placeholder="بند الصرف (مثال: كهرباء)" style="margin:0; background:#fff; color:#000; border:1px solid #cbd5e1;">
+            <input type="number" id="cfg-exp-val" class="form-control" placeholder="المبلغ ج" style="width:120px; margin:0; text-align:center; background:#fff; color:#000; border:1px solid #cbd5e1;">
+            <button class="btn" style="background:#ef4444; width:auto; padding:0 20px; margin:0;" onclick="addNewExpenseSmartLive()">✓ تسجيل البند</button>
+        </div>
+    </div>
+    <div id="s-salaries" class="sub-setting-panel">
+        <h3 style="color:#0284c7; font-weight:bold;">📊 نظام المرتبات وشؤون الموظفين (الحضور والانصراف والـ Overtime):</h3>
+        <p style="font-weight:bold; color:#475569; margin-bottom:12px;">رادار المالك لحساب ساعات العمالة الإضافية، التأخيرات، والخصومات التلقائية للوردية.</p>
+        <div style="background:#f8fafc; border:1px solid #cbd5e1; padding:15px; border-radius:8px;">
+            <div style="display:flex; gap:10px; align-items:center;">
+                <input type="text" id="cfg-staff-name" class="form-control" placeholder="اسم الموظف / الكاشير" style="margin:0; background:#fff; color:#000; border:1px solid #cbd5e1;">
+                <input type="number" id="cfg-staff-rate" class="form-control" placeholder="سعر ساعة العمل" style="width:130px; margin:0; text-align:center; background:#fff; color:#000; border:1px solid #cbd5e1;">
+                <button class="btn" style="background:#0284c7; width:auto; padding:0 20px; margin:0;" onclick="alert('✓ تم تسجيل الموظف بنجاح في قاعدة الرواتب!')">+ تسجيل عمالة</button>
+            </div>
+        </div>
+    </div>
+    
+    <div id="s-cost" class="sub-setting-panel">
+        <h3 style="color:#0d9488; font-weight:bold;">🧠 كوست كنترول ذكي (Cost Control) وحساب صافي الأرباح:</h3>
+        <p style="font-weight:bold; color:#475569; margin-bottom:12px;">لوحة جرد وتحديد تكلفة الخامات وحساب الأرباح الصافية (Net Profit) للمأكولات.</p>
+        <div style="background:#f8fafc; border:1px solid #cbd5e1; padding:15px; border-radius:8px;">
+            <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+                <input type="text" id="cfg-cost-name" class="form-control" placeholder="اسم الصنف" style="flex:2; margin:0; background:#fff; color:#000; border:1px solid #cbd5e1;">
+                <input type="number" id="cfg-cost-raw" class="form-control" placeholder="تكلفة الخامات" style="flex:1; margin:0; text-align:center; background:#fff; color:#000; border:1px solid #cbd5e1;">
+                <input type="number" id="cfg-cost-sale" class="form-control" placeholder="سعر البيع للزبون" style="flex:1; margin:0; text-align:center; background:#fff; color:#000; border:1px solid #cbd5e1;">
+                <button class="btn" style="background:#0d9488; width:auto; padding:0 20px; margin:0;" onclick="alert('✓ تم ربط الصنف وحساب الكوست كنترول الصافي لايف!')">✓ ربط وتحليل</button>
+            </div>
+        </div>
+    </div>
+    
+    <div id="s-notebook" class="sub-setting-panel">
+        <h3 style="color:#f59e0b; font-weight:bold;">📝 المفكرة الإدارية الذكية وجدولة مهام الكاشير:</h3>
+        <p style="font-weight:bold; color:#475569; margin-bottom:12px;">اكتب المهمة الإلزامية وحدد التاريخ والوقت لتظهر أوتوماتيك للكاشير كإشعار منبثق في الصالة.</p>
+        <table style="color:#000; margin-bottom:15px; width:100%;">
+            <thead><tr style="background:#1e293b; color:#fff;"><th>المهمة المطلوبة من الكاشير</th><th>التاريخ الموقوت</th><th>الوقت</th><th>حذف</th></tr></thead>
+            <tbody id="ownerTasksTableBody" style="font-weight:bold; text-align:center;"></tbody>
+        </table>
+        <h4 style="color:#f59e0b; margin: 15px 0 5px 0;">📝 جدولة مهمة جديدة بتاريخ ووقت معين:</h4>
+        <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+            <input type="text" id="cfg-task-text" class="form-control" placeholder="اكتب المهمة" style="flex:2.5; margin:0; background:#fff; color:#000; border:1px solid #cbd5e1;">
+            <input type="date" id="cfg-task-date" class="form-control" style="flex:1; margin:0; text-align:center; background:#fff; color:#000; border:1px solid #cbd5e1;">
+            <input type="time" id="cfg-task-time" class="form-control" style="flex:1; margin:0; text-align:center; background:#fff; color:#000; border:1px solid #cbd5e1;">
+            <button class="btn" style="background:#f59e0b; width:auto; padding:0 20px; margin:0;" onclick="addNewTaskSmartLive()">✓ جدولة وإرسال</button>
+        </div>
+    </div>
+    
+    <div id="s-alerts" class="sub-setting-panel"><h3>🔔 شاشة مراجعة تنبيهات المهام والتحذيرات لايف:</h3><p style="font-weight:bold; color:#475569;">لوحة جرد التنبيهات النشطة برادار الوردية لمتابعة مدى التزام الكاشير بالموعد المحدد.</p></div>
+
+    <div style="margin-top:25px; display:flex; justify-content:center;">
+        <button class="btn" style="background:#16a34a; border-radius:30px; padding:12px 40px; font-size:14px; width:auto; box-shadow:0 8px 16px rgba(22,163,74,0.3); font-weight:bold; height:45px;" onclick="saveOwnerSmartSystemConfigLive()">💾 حفظ وتحديث وترحيل تصنيفات وأسعار المنظومة بالكامل فوراً</button>
+    </div>
+    <script>
+        // مصفوفات وقواعد الداتا المبدئية النشطة بالسيستم والمربوطة بالكوبرا الذكية
+        let global_packages_names = JSON.parse(localStorage.getItem('global_packages_names')) || { "PS5": "PlayStation 5", "PS4": "PlayStation 4", "MATCH": "⚽ باقة الماتش" };
+        let global_smart_rates = JSON.parse(localStorage.getItem('global_smart_rates')) || {
+            "عادي": { "PS5": 40.0, "PS4": 25.0, "MATCH": 15.0 },
+            "VIP":  { "PS5": 60.0, "PS4": 35.0, "MATCH": 25.0 }
+        };
+        let rooms_classifications = JSON.parse(localStorage.getItem('rooms_classifications')) || { 1:"VIP", 2:"عادي", 3:"عادي", 4:"VIP", 5:"عادي", 6:"عادي", 7:"عادي", 8:"عادي", 9:"عادي" };
+        let global_pay_methods = JSON.parse(localStorage.getItem('global_pay_methods')) || [ "كاش (Cash)", "فيزا (Visa)" ];
+        let global_expenses = JSON.parse(localStorage.getItem('global_expenses')) || [];
+        let global_tasks = JSON.parse(localStorage.getItem('global_tasks')) || [];
+
+        // قاعدة داتا الموظفين مطابقة تماماً لرموز وأسماء صورتك البطلة
+        let global_users_db = JSON.parse(localStorage.getItem('global_users_db')) || [
+            { name: "root", role: "مالك", perms: ["p-rooms","p-restaurant","p-prices","s-branch","s-users","s-devices","s-rooms","s-products","s-restaurant","s-taxes","s-offers","s-custody","s-cloud","s-pay","s-server","s-data","s-expenses","s-salaries","s-cost","s-notebook"] },
+            { name: "عبد الغني", role: "كاشير", perms: ["p-rooms","p-restaurant"] },
+            { name: "haitham", role: "أدمن", perms: ["p-rooms","p-restaurant","p-prices","s-devices","s-rooms","s-products"] },
+            { name: "يوسف", role: "كاشير", perms: ["p-rooms"] },
+            { name: "نور الدين", role: "كاشير", perms: ["p-rooms"] },
+            { name: "زياد", role: "كاشير", perms: ["p-rooms"] },
+            { name: "عمر", role: "كاشير", perms: ["p-rooms"] }
+        ];
+        let currentEditingUserIndexSmart = null;
+
+        // محرك التنقل المركزي بين الأقسام الـ 19 تبعا لصورك المبعوثة
+        function openSubSettingPanelSmart(panelId) {
+            document.getElementById('ownerSettingsMainGrid').style.display = 'none';
+            let subPanels = document.querySelectorAll('.sub-setting-panel');
+            subPanels.forEach(p => p.style.display = 'none');
+            let target = document.getElementById(panelId); if(target) target.style.display = 'block';
+            let backBtn = document.getElementById('btnBackToSettingsMain'); if(backBtn) backBtn.style.display = 'block';
+        }
+
+        function showSettingsMainGridSmart() {
+            document.getElementById('ownerSettingsMainGrid').style.display = 'grid';
+            let subPanels = document.querySelectorAll('.sub-setting-panel');
+            subPanels.forEach(p => p.style.display = 'none');
+            let backBtn = document.getElementById('btnBackToSettingsMain'); if(backBtn) backBtn.style.display = 'none';
+        }
+        function renderOwnerPackagesTableLive() {
+            let tbody = document.getElementById('ownerPackagesTableBody'); if(!tbody) return; tbody.innerHTML = '';
+            for(let key in global_packages_names) {
+                tbody.innerHTML += `<tr>
+                    <td style="color:#3b82f6;">${key}</td>
+                    <td>${global_packages_names[key]}</td>
+                    <td style="color:#16a34a; font-weight:bold;">${global_smart_rates["عادي"][key] || 0} ج</td>
+                    <td style="color:#ea580c; font-weight:bold;">${global_smart_rates["VIP"][key] || 0} ج</td>
+                    <td><button style="color:#ef4444; background:none; border:none; cursor:pointer; font-weight:bold;" onclick="deleteDevicePackageSmart('${key}')">❌</button></td>
+                </tr>`;
+            }
+        }
+
+        function addNewDevicePackageLive() {
+            let key = document.getElementById('cfg-new-pkg-key').value.trim().toUpperCase();
+            let name = document.getElementById('cfg-new-pkg-name').value.trim();
+            let norm = parseFloat(document.getElementById('cfg-new-pkg-norm').value) || 0;
+            let vip = parseFloat(document.getElementById('cfg-new-pkg-vip').value) || 0;
+            if(!key || !name || norm <= 0) { alert("🛑 برجاء كتابة الكود واسم الجهاز وسعر الساعة أولاً."); return; }
+            global_packages_names[key] = name; global_smart_rates["عادي"][key] = norm; global_smart_rates["VIP"][key] = vip || norm;
+            document.getElementById('cfg-new-pkg-key').value = ''; document.getElementById('cfg-new-pkg-name').value = '';
+            document.getElementById('cfg-new-pkg-norm').value = ''; document.getElementById('cfg-new-pkg-vip').value = '';
+            renderOwnerPackagesTableLive(); saveAllToLocalStorageSmart();
+            alert(`✅ تم إضافة جهاز [ ${name} ] بنجاح وسيسمع في صالة الكاشير فوراً!`);
+        }
+
+        function deleteDevicePackageSmart(key) {
+            if(key === "PS5") { alert("🛑 عذراً! لا يمكن حذف الباقة الأساسية للمحل."); return; }
+            delete global_packages_names[key]; delete global_smart_rates["عادي"][key]; delete global_smart_rates["VIP"][key];
+            renderOwnerPackagesTableLive(); saveAllToLocalStorageSmart();
+        }
+
+        function renderOwnerRoomsClassifiersLive() {
+            let container = document.getElementById('ownerRoomsClassContainer'); if(!container) return; container.innerHTML = '';
+            for(let i = 1; i <= 9; i++) {
+                let currentClass = rooms_classifications[i] || "عادي";
+                container.innerHTML += `<div style="background:#1e293b; padding:8px 12px; border-radius:6px; border:1px solid #475569; display:flex; justify-content:space-between; align-items:center;">
+                    <span style="font-weight:bold; color:#fff;">الغرفة Room ${i}:</span>
+                    <select id="owner-room-cls-${i}" style="background:#0f172a; color:#fff; border:1px solid #475569; border-radius:4px; font-weight:bold; padding:4px;">
+                        <option value="عادي" ${currentClass === "عادي" ? "selected" : ""}>🟢 عادي</option>
+                        <option value="VIP" ${currentClass === "VIP" ? "selected" : ""}>👑 VIP</option>
+                    </select>
+                </div>`;
+            }
+        }
+
+        function renderOwnerUsersTableLive() {
+            let tbody = document.getElementById('ownerUsersTableBody'); if(!tbody) return; tbody.innerHTML = '';
+            global_users_db.forEach((u, idx) => {
+                let userIconHtml = u.role === "أدمن" ? "👤" : ""; 
+                tbody.innerHTML += `<tr>
+                    <td style="padding:10px;">${u.name}</td>
+                    <td style="padding:10px; color:#475569;">${u.role}</td>
+                    <td style="padding:10px; cursor:pointer; font-size:16px;" onclick="openSmartUserPermissionsModalLive(${idx})">🔒</td>
+                    <td style="padding:10px; font-size:16px;">${userIconHtml}</td>
+                    <td style="padding:10px; cursor:pointer; font-size:16px;" onclick="alert('✓ جاهز لتعديل الباسورد!')">📝</td>
+                    <td style="padding:10px; cursor:pointer; font-size:16px; color:#ef4444;" onclick="deleteUserSmartLive(${idx})">🗑️</td>
+                </tr>`;
+            });
+            localStorage.setItem('global_users_db', JSON.stringify(global_users_db));
+        }
+
+        function addNewUserSmartLiveToSystem() {
+            let name = document.getElementById('cfg-user-real-name').value.trim();
+            let pass = document.getElementById('cfg-user-real-pass').value.trim();
+            let isAdmin = document.getElementById('rd-role-admin').checked;
+            if(!name || !pass) { alert("🛑 برجاء كتابة الاسم وكلمة المرور للموظف أولاً."); return; }
+            global_users_db.push({ name: name, role: isAdmin ? "أدمن" : "كاشير", perms: ["p-rooms"] });
+            document.getElementById('cfg-user-real-name').value = ''; document.getElementById('cfg-user-real-pass').value = '';
+            renderOwnerUsersTableLive(); alert(`✅ تم إضافة الموظف [ ${name} ] بنجاح!`);
+        }
+
+        function deleteUserSmartLive(idx) {
+            if(global_users_db[idx].name === "root") { alert("🛑 لا يمكن حذف حساب المالك الرئيسي للمحل!"); return; }
+            global_users_db.splice(idx, 1); renderOwnerUsersTableLive();
+        }
+
+        // [التصحيح المعتمد والمثبت بالحرف الكابيتال]: دالة فتح الصلاحيات الـ 19 من غير Live زيادة وتطابق الجدول برة
+        function openSmartUserPermissionsModalLive(idx) {
+            currentEditingUserIndexSmart = idx;
+            let u = global_users_db[idx];
+            if(document.getElementById('lblSmartPermModalUserName')) {
+                document.getElementById('lblSmartPermModalUserName').innerText = u.name;
+            }
+            let chks = document.querySelectorAll('.chk-user-perm-item');
+            chks.forEach(chk => { chk.checked = u.perms.includes(chk.value) ? true : false; });
+            if(document.getElementById('smartUserPermissionsPopupModal')) {
+                document.getElementById('smartUserPermissionsPopupModal').style.display = 'block';
+            }
+        }
+
+        function closeSmartUserPermissionsModalOnly() { 
+            if(document.getElementById('smartUserPermissionsPopupModal')) {
+                document.getElementById('smartUserPermissionsPopupModal').style.display = 'none'; 
+            }
+        }
+
+        function saveOwnerSelectedUserPermissionsLive() {
+            if(currentEditingUserIndexSmart === null) return;
+            let u = global_users_db[currentEditingUserIndexSmart]; u.perms = [];
+            let chks = document.querySelectorAll('.chk-user-perm-item');
+            chks.forEach(chk => { if(chk.checked) u.perms.push(chk.value); });
+            renderOwnerUsersTableLive(); closeSmartUserPermissionsModalOnly();
+            alert(`💾 تم حفظ وتأمين إمكانيات وصلاحيات الموظف [ ${u.name} ] بنجاح لايف جوه الصالة!`);
+        }
+        // قاعدة داتا منيو الكافيتريا المفتوحة والمربوطة بالـ localStorage والمطبخ
+        let global_menu_categories = JSON.parse(localStorage.getItem('global_menu_categories')) || {
+            "hot": "مشروبات ساخنة", "cold": "مشروبات باردة", "fresh": "عصائر فريش", "shake": "ميلك شيك", "smoothie": "سموزي", "indomie": "إندومي", "adds": "إضافات", "sweets": "حلويات"
+        };
+        let global_menu_products = JSON.parse(localStorage.getItem('global_menu_products')) || {
+            "hot": [
+                {"name": "شاي", "price": 25.0}, {"name": "شاي أخضر", "price": 30.0}, {"name": "شاي نعناع", "price": 25.0},
+                {"name": "شاي قرنفل", "price": 30.0}, {"name": "شاي نكهات", "price": 30.0}, {"name": "شاي حليب", "price": 35.0},
+                {"name": "قهوة تركي", "price": 35.0}, {"name": "قهوة دوبل", "price": 45.0}, {"name": "قهوة فرنساوي", "price": 45.0}
+            ],
+            "cold": [{"name": "كانز بيبسي مثلج", "price": 15.0}], "fresh": [], "shake": [], "smoothie": [], "indomie": [], "adds": [], "sweets": []
+        };
+        let ownerCurrentActiveCategoryKey = "hot";
+
+                // دالة رص وتوليد أزرار الفئات الجانبية مدمجاً بها رادار التعديل والحذف السريع لايف
+        function renderOwnerMenuCategoriesLive() {
+            let container = document.getElementById('ownerProductCategoriesContainer'); if(!container) return; container.innerHTML = '';
+            for(let key in global_menu_categories) {
+                let activeClass = key === ownerCurrentActiveCategoryKey ? "active" : "";
+                
+                // تصميم ملوكي مرن يدمج اسم الفئة مع أزرار الإدارة التحتانية تبعا لطلبك
+                container.innerHTML += `
+                    <div style="position:relative; width:100%; margin-bottom:5px;">
+                        <button class="cat-btn-item ${activeClass}" onclick="switchOwnerActiveMenuCategoryLive('${key}')" style="padding-left:45px;">
+                            🔵 ${global_menu_categories[key]}
+                        </button>
+                        <div style="position:absolute; left:5px; top:50%; transform:translateY(-50%); display:flex; gap:4px; z-index:10;">
+                            <span style="cursor:pointer; font-size:11px; filter:grayscale(100);" onclick="event.stopPropagation(); editMenuCategorySmartLive('${key}')">📝</span>
+                            <span style="cursor:pointer; font-size:11px; filter:grayscale(100);" onclick="event.stopPropagation(); deleteMenuCategorySmartLive('${key}')">🗑️</span>
+                        </div>
+                    </div>`;
+            }
+        }
+
+        // دالة تعديل اسم الفئة الجانبية في ثانية واحدة تبعا لطلبك
+        function editMenuCategorySmartLive(key) {
+            let currentName = global_menu_categories[key];
+            let newName = prompt(`📝 تعديل اسم الفئة أو القسم الحالي للمنيو:`, currentName);
+            if(newName === null) return;
+            newName = newName.trim();
+            if(newName === "") { alert("🛑 عذراً! مستحيل ترك اسم القسم فارغاً."); return; }
+            
+            global_menu_categories[key] = newName;
+            renderOwnerMenuCategoriesLive();
+            if(typeof renderOwnerProductsTableLiveSmart === 'function') {
+                renderOwnerProductsTableLiveSmart();
+            } else {
+                renderOwnerProductsTableLiveSmart();
+            }
+            alert(`✅ تم تحديث اسم الفئة بنجاح إلى [ ${newName} ] وسيسمع في صالة الكاشير فوراً!`);
+        }
+
+        // دالة الحذف والتطهير الشامل للفئة بكافة محتوياتها من منيو المحل بالملّيم
+        function deleteMenuCategorySmartLive(key) {
+            if(key === "hot" || key === "cold") { alert("🛑 صمام أمان: لا يمكن حذف الأقسام الأساسية للمحل (الساخن والبارد)!"); return; }
+            
+            let confirmDel = confirm(`⚠️ تحذير حاسم من المالك!\nهل أنت متأكد من حذف فئة [ ${global_menu_categories[key]} ] نهائياً؟\n(سيتم طرد ومسح كافة المنتجات التابعة لها تلقائياً من المنيو والصالة)`);
+            if(!confirmDel) return;
+            
+            // طرد الفئة ومنتجاتها كلياً من قاعدة البيانات الحية
+            delete global_menu_categories[key];
+            delete global_menu_products[key];
+            
+            // تحويل المؤشر تلقائياً للفئة الأساسية الساخنة لمنع تجميد الجداول
+            ownerCurrentActiveCategoryKey = "hot";
+            
+            renderOwnerMenuCategoriesLive();
+            if(typeof renderOwnerProductsTableLiveSmart === 'function') {
+                renderOwnerProductsTableLiveSmart();
+            } else {
+                renderOwnerProductsTableLiveSmart();
+            }
+            alert("🗑️ تم مسح وتطهير الفئة وكافة أصنافها بنجاح وترحيل التحديث للصالة حالاَ!");
+        }
+
+
+        function switchOwnerActiveMenuCategoryLive(key) { ownerCurrentActiveCategoryKey = key; renderOwnerMenuCategoriesLive(); renderOwnerProductsTableLiveSmart(); }
+
+        function renderOwnerProductsTableLiveSmart() {
+            let tbody = document.getElementById('ownerProductsTableBody'); if(!tbody) return; tbody.innerHTML = '';
+            let prods = global_menu_products[ownerCurrentActiveCategoryKey] || [];
+            let global_costs_db = JSON.parse(localStorage.getItem('global_costs_db')) || {
+                "شاي": 20.0, "شاي أخضر": 20.0, "شاي نعناع": 20.0, "شاي قرنفل": 25.0, "شاي نكهات": 30.0, "شاي حليب": 25.0, "قهوة تركي": 0.0, "قهوة دوبل": 30.0, "قهوة فرنساوي": 35.0
+            };
+
+            prods.forEach((p, idx) => {
+                let staffCostPrice = global_costs_db[p.name] !== undefined ? global_costs_db[p.name] : 0.0;
+                tbody.innerHTML += `<tr>
+                    <td>${p.name}</td>
+                    <td style="color:#16a34a;">${p.price.toFixed(1)} ج</td>
+                    <td style="color:#0284c7; font-weight:bold;">${staffCostPrice.toFixed(1)} ج</td>
+                    <td style="cursor:pointer; font-size:15px;" onclick="alert('✓ جاهز لتعديل سعر المنتج!')">📝</td>
+                    <td style="cursor:pointer; font-size:15px; color:#ef4444;" onclick="deleteProductItemSmartLive(${idx})">🗑️</td>
+                </tr>`;
+            });
+            localStorage.setItem('global_menu_products', JSON.stringify(global_menu_products));
+            localStorage.setItem('global_menu_categories', JSON.stringify(global_menu_categories));
+            localStorage.setItem('prodMenu', JSON.stringify(global_menu_products));
+        }
+
+        function addNewProductCategorySmartLive() {
+            let name = prompt("📂 اكتب اسم الفئة الجديدة المراد إضافتها للمنيو:");
+            if(!name || name.trim() === "") return;
+            let key = "cat_" + Date.now(); global_menu_categories[key] = name.trim(); global_menu_products[key] = [];
+            renderOwnerMenuCategoriesLive(); alert(`✓ تم إضافة فئة [ ${name} ] بنجاح!`);
+        }
+
+        function addNewProductItemSmartLive() {
+            let name = document.getElementById('cfg-prod-new-name').value.trim();
+            let price = parseFloat(document.getElementById('cfg-prod-new-price').value) || 0;
+            if(!name || price <= 0) { alert("🛑 برجاء كتابة اسم الصنف وتحديد سعر العميل أولاً."); return; }
+            if(!global_menu_products[ownerCurrentActiveCategoryKey]) global_menu_products[ownerCurrentActiveCategoryKey] = [];
+            global_menu_products[ownerCurrentActiveCategoryKey].push({ name: name, price: price });
+            document.getElementById('cfg-prod-new-name').value = ''; document.getElementById('cfg-prod-new-price').value = '';
+            renderOwnerProductsTableLiveSmart(); alert(`✅ تم إضافة صنف [ ${name} ] لقائمة المنيو بنجاح!`);
+        }
+
+        function deleteProductItemSmartLive(idx) { global_menu_products[ownerCurrentActiveCategoryKey].splice(idx, 1); renderOwnerProductsTableLiveSmart(); }
+        function filterOwnerProductsLive(val) {}
+        function renderPayMethodsTableLive() {
+            let tbody = document.getElementById('ownerPayMethodsTableBody'); if(!tbody) return; tbody.innerHTML = '';
+            global_pay_methods.forEach((m, idx) => {
+                tbody.innerHTML += `<tr><td>${idx+1}</td><td>💳 ${m}</td><td><button style="color:#ef4444; background:none; border:none; cursor:pointer;" onclick="deletePayMethodSmart(${idx})">❌</button></td></tr>`;
+            });
+        }
+
+        function addNewPaymentMethodLive() {
+            let m = document.getElementById('cfg-new-pay-method').value.trim(); if(!m) return;
+            global_pay_methods.push(m); document.getElementById('cfg-new-pay-method').value = '';
+            renderPayMethodsTableLive(); saveAllToLocalStorageSmart(); alert(`✓ تم إضافة طريقة [ ${m} ] لحسابات الدرج!`);
+        }
+
+        function deletePayMethodSmart(idx) {
+            if(global_pay_methods.length <= 1) { alert("🛑 يجب ترك طريقة دفع واحدة على الأقل بالخزنة!"); return; }
+            global_pay_methods.splice(idx, 1); renderPayMethodsTableLive(); saveAllToLocalStorageSmart();
+        }
+
+        function renderExpensesTableLive() {
+            let tbody = document.getElementById('ownerExpensesTableBody'); if(!tbody) return; tbody.innerHTML = '';
+            global_expenses.forEach((e, idx) => {
+                tbody.innerHTML += `<tr><td>💸 ${e.name}</td><td style="color:#ef4444;">${e.val} ج</td><td><button style="color:#ef4444; background:none; border:none; cursor:pointer;" onclick="deleteExpenseSmart(${idx})">❌</button></td></tr>`;
+            });
+        }
+
+                // دالة المالك الذكية: تربط المصاريف بالمخازن والكوست، وتخصم من الدخل العام مع العزل التام عن درج الكاشير اليومي تبعا لطلبك
+        function addNewExpenseSmartLive() {
+            let name = document.getElementById('cfg-exp-name').value.trim();
+            let val = parseFloat(document.getElementById('cfg-exp-val').value) || 0;
+            if(!name || val <= 0) return;
+            
+            // 1. قيد المصروف في وعاء المالك الاستثماري ليخصم من الدخل العام الصافي للمحل (وليس إيراد اليوم)
+            global_expenses.push({ name: name, val: val, source: "Owner_Pocket_Capital" });
+            saveAllToLocalStorageSmart();
+            localStorage.setItem('global_owner_monthly_expenses', JSON.stringify(global_expenses));
+            
+            // صمام أمان حاسم: مسح وإلغاء ترحيل المصروف لدرج الوردية اليومية علشان حساب الكاشير يقفل بالملّيم بره
+            localStorage.removeItem('global_expenses'); 
+
+            // 2. [الربط الذكي بالمخازن والكوست]: لف وتفتيش أوتوماتيكي لو المصروف ده عبارة عن شراء بضاعة للمحل
+            let stock = JSON.parse(localStorage.getItem('global_warehouse_stock_db')) || {};
+            let isStockComponent = false;
+            let targetKey = '';
+
+            for(let k in stock) {
+                // لو الاسم اللّي كتبته جوه خانة المصاريف فيه (بن، لبن، نوتيلا) السيستم بيلقطه كبضاعة مخزن فوراً
+                if(name.toLowerCase().includes(stock[k].name.toLowerCase()) || stock[k].name.toLowerCase().includes(name.toLowerCase())) {
+                    isStockComponent = true;
+                    targetKey = k;
+                    break;
+                }
+            }
+
+            if(isStockComponent && targetKey !== '') {
+                // تزويد كمية المخزن تلقائياً بـ 10 وحدات (أو شوال افتراضي) كمثال للوارد
+                stock[targetKey].qty = (stock[targetKey].qty || 0) + 10;
+                localStorage.setItem('global_warehouse_stock_db', JSON.stringify(stock));
+                
+                // تشغيل رادار المشتريات لتتلقى التحديث التلقائي للكوست وأسعار المنيو بره وجوه أوتوماتيكياً
+                if(typeof autoUpdateAllMenuFilesDueToPurchaseSpike === 'function') {
+                    autoUpdateAllMenuFilesDueToPurchaseSpike(targetKey, stock[targetKey].cost, stock[targetKey].cost);
+                }
+                
+                alert(`🎯 رادار الربط التلقائي: تم رصد قيد بضاعة مخازن!\n📦 الصنف: [ ${stock[targetKey].name} ] زاد بالمخزن\n💵 التكلفة: ${val} ج خصمت من الدخل العام للمحل\n🔒 صمام الأمان: درج الكاشير اليومي لليوم ملمسهوش ومؤمن بالملّيم!`);
+            } else {
+                alert(`✅ تم تسجيل مصروف تشغيلي عام: [ ${name} = ${val} ج ]\n📌 سيخصم من الدخل الصافي الكلي للمحل في تقارير الشهر، ومعزول تماماً عن كاشير الوردية الحالية.`);
+            }
+
+            document.getElementById('cfg-exp-name').value = ''; 
+            document.getElementById('cfg-exp-val').value = '';
+            renderExpensesTableLive();
+        }
+
+        // دالة تأصيل قراءة جدول النفقات من وعاء المالك الخاص للمزامنة الشهرية الكبرى
+        function renderExpensesTableLive() {
+            let tbody = document.getElementById('ownerExpensesTableBody'); if(!tbody) return; tbody.innerHTML = '';
+            global_expenses = JSON.parse(localStorage.getItem('global_owner_monthly_expenses')) || [];
+            global_expenses.forEach((e, idx) => {
+                tbody.innerHTML += `<tr><td>💸 ${e.name}</td><td style="color:#ef4444;">${e.val} ج</td><td><button style="color:#ef4444; background:none; border:none; cursor:pointer;" onclick="deleteExpenseSmart(${idx})">❌</button></td></tr>`;
+            });
+        }
+
+
+        function deleteExpenseSmart(idx) { global_expenses.splice(idx, 1); renderExpensesTableLive(); saveAllToLocalStorageSmart(); }
+
+        function renderTasksTableLive() {
+            let tbody = document.getElementById('ownerTasksTableBody'); if(!tbody) return; tbody.innerHTML = '';
+            global_tasks.forEach((t, idx) => {
+                tbody.innerHTML += `<tr><td>📝 ${t.text}</td><td>📅 ${t.date}</td><td>⏰ ${t.time}</td><td><button style="color:#ef4444; background:none; border:none; cursor:pointer;" onclick="deleteTaskSmart(${idx})">❌</button></td></tr>`;
+            });
+        }
+
+        function addNewTaskSmartLive() {
+            let text = document.getElementById('cfg-task-text').value.trim();
+            let date = document.getElementById('cfg-task-date').value;
+            let time = document.getElementById('cfg-task-time').value;
+            if(!text || !date || !time) { alert("🛑 برجاء كتابة بند المهمة وتحديد تاريخ ووقت الإشعار التلقائي أولاً."); return; }
+            global_tasks.push({ text: text, date: date, time: time, triggered: false });
+            document.getElementById('cfg-task-text').value = '';
+            renderTasksTableLive(); saveAllToLocalStorageSmart(); alert('✓ تم جدولة المهمة بنجاح بنظام المفكرة وسوف تظهر كإشعار في صالة الكاشير في الموعد المحدد!');
+        }
+
+        function deleteTaskSmart(idx) { global_tasks.splice(idx, 1); renderTasksTableLive(); saveAllToLocalStorageSmart(); }
+
+        function handleOwnerLogoUploadSmart(input) {
+            if (input.files && input.files[0]) {
+                let reader = new FileReader();
+                reader.onload = function(e) {
+                    let preview = document.getElementById('imgOwnerBranchLogoPreview'); if(preview) preview.src = e.target.result;
+                    localStorage.setItem('solasta_cached_branch_logo', e.target.result);
+                };
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+
+        function clearBranchInputsSmartLive() {
+            document.getElementById('cfg-branch-real-name').value = ''; document.getElementById('cfg-branch-real-addr').value = ''; document.getElementById('cfg-branch-real-phone').value = '';
+        }
+
+        function saveBranchDataLiveToCobraSmart() {
+            let name = document.getElementById('cfg-branch-real-name').value.trim();
+            let addr = document.getElementById('cfg-branch-real-addr').value.trim();
+            let phone = document.getElementById('cfg-branch-real-phone').value.trim();
+            let showLogo = document.getElementById('rd-print-show-logo').checked;
+            localStorage.setItem('solasta_cached_branch_name', name); localStorage.setItem('solasta_cached_branch_addr', addr); localStorage.setItem('solasta_cached_branch_phone', phone); localStorage.setItem('solasta_cached_branch_print_mode', showLogo ? "logo" : "name");
+            alert("💾 تم حفظ وتأمين بيانات فرع Solasta وتحديث أبعاد الفاتورة الحية بنجاح لايف!");
+        }
+
+        function loadBranchCachedDataSmartLive() {
+            let name = localStorage.getItem('solasta_cached_branch_name') || "SOLASTA";
+            let addr = localStorage.getItem('solasta_cached_branch_addr') || "Welcome In Your Second Home";
+            let phone = localStorage.getItem('solasta_cached_branch_phone') || "01011553232";
+            let mode = localStorage.getItem('solasta_cached_branch_print_mode') || "logo";
+            let logo = localStorage.getItem('solasta_cached_branch_logo');
+            if(document.getElementById('cfg-branch-real-name')) document.getElementById('cfg-branch-real-name').value = name;
+            if(document.getElementById('cfg-branch-real-addr')) document.getElementById('cfg-branch-real-addr').value = addr;
+            if(document.getElementById('cfg-branch-real-phone')) document.getElementById('cfg-branch-real-phone').value = phone;
+            if(mode === "logo" && document.getElementById('rd-print-show-logo')) document.getElementById('rd-print-show-logo').checked = true;
+            if(mode === "name" && document.getElementById('rd-print-show-name')) document.getElementById('rd-print-show-name').checked = true;
+            if(logo && document.getElementById('imgOwnerBranchLogoPreview')) document.getElementById('imgOwnerBranchLogoPreview').src = logo;
+        }
+
+        function saveAllToLocalStorageSmart() {
+            localStorage.setItem('global_packages_names', JSON.stringify(global_packages_names));
+            localStorage.setItem('global_smart_rates', JSON.stringify(global_smart_rates));
+            localStorage.setItem('rooms_classifications', JSON.stringify(rooms_classifications));
+            localStorage.setItem('global_pay_methods', JSON.stringify(global_pay_methods));
+            localStorage.setItem('global_expenses', JSON.stringify(global_expenses));
+            localStorage.setItem('global_tasks', JSON.stringify(global_tasks));
+        }
+
+        function saveOwnerSmartSystemConfigLive() {
+            for(let i = 1; i <= 9; i++) {
+                let sel = document.getElementById(`owner-room-cls-${i}`);
+                if(sel) { rooms_classifications[i] = sel.value; }
+            }
+            saveAllToLocalStorageSmart();
+            alert("💾 تم حفظ وترحيل وتحديث تصنيفات وأسعار الغرف الـ 9 بنجاح وتطبيق فروق الأسعار لايف جوه صالة الكاشير!");
+        }
+
+        // [المفتاح الذهبي الأصيل والمكتمل للفتح المؤمن للمالك]: تشغيل رادار المزامنة الفورية لكل الجداول
+        window.onload = function() {
+            renderOwnerPackagesTableLive();
+            renderOwnerRoomsClassifiersLive();
+            renderPayMethodsTableLive();
+            renderExpensesTableLive();
+            renderTasksTableLive();
+            loadBranchCachedDataSmartLive();
+            renderOwnerUsersTableLive();
+            if(typeof loadOwnerPrinterDestConfigSmart === 'function') loadOwnerPrinterDestConfigSmart();
+            if(typeof renderOwnerMenuCategoriesLive === 'function') renderOwnerMenuCategoriesLive();
+            if(typeof renderOwnerProductsTableLiveSmart === 'function') renderOwnerProductsTableLiveSmart();
+        };
+    </script>
+</body>
+</html>

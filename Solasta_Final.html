@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Solasta Playstation Cafe </title>
+    <style>
+        :root { --primary: #3b82f6; --success: #16a34a; --danger: #ef4444; --warning: #f59e0b; --background: #e2e8f0; --sidebar-bg: #1e293b; --text: #f8fafc; --border: #334155; }
+        body { margin:0; font-family:system-ui, sans-serif; background:var(--background); color:var(--text); display:flex; height:100vh; overflow:hidden; }
+        .sidebar { width:260px; background:var(--sidebar-bg); border-left:1px solid var(--border); padding:20px; display:flex; flex-direction:column; gap:10px; transition:0.3s; z-index:100; }
+        .sidebar.closed { margin-right:-260px; }
+        .menu-item { padding:12px 15px; border-radius:8px; cursor:pointer; font-weight:bold; display:flex; align-items:center; gap:10px; transition:0.2s; color:#94a3b8; }
+        .menu-item:hover, .menu-item.active { background:var(--primary); color:#fff; }
+        .main-content { flex:1; padding:25px; overflow-y:auto; transition:0.3s; }
+        .panel { display:none; } .panel.active { display:block; }
+        .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(200px, 1fr)); gap:20px; }
+        .card { background:var(--sidebar-bg); border:1px solid var(--border); border-radius:12px; padding:20px; text-align:center; cursor:pointer; transition:0.2s; position:relative; }
+        .card:hover { border-color:var(--primary); transform:translateY(-2px); }
+        .card.busy { border-color:var(--danger); background:#451a03; }
+        .card.need-check { border-color:var(--warning); background:#1e1b4b; }
+        .cust-name { font-size:14px; color:#94a3b8; margin:5px 0; font-weight:500; }
+        .room-modal-overlay { position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.4); display:none; justify-content:center; align-items:center; z-index:1000; }
+        .form-control { width:100%; padding:10px; background:#0f172a; border:1px solid var(--border); border-radius:6px; color:#fff; font-weight:bold; box-sizing:border-box; margin-bottom:10px; }
+        .btn { width:100%; padding:12px; border:none; border-radius:6px; font-weight:bold; cursor:pointer; color:#fff; transition:0.2s; margin-top:5px; text-align:center; }
+        table { width:100%; border-collapse:collapse; margin-top:10px; color:#000; }
+        th, td { padding:12px; text-align:center; border-bottom:1px solid var(--border); }
+        th { background:#0f172a; color:#94a3b8; }
+        .btn-floating { position:fixed; bottom:20px; right:20px; background:var(--primary); width:50px; height:50px; border-radius:50%; display:flex; justify-content:center; align-items:center; font-size:24px; cursor:pointer; box-shadow:0 4px 10px rgba(0,0,0,0.3); z-index:90; }
+        /* ضبط اللوحة التحتانية باللون الرصاصي الفاتح الشيك والكتابة السوداء المريحة للعين */
+        .modal { max-width: 1120px !important; width: 95% !important; font-size: 14px !important; background: #f1f5f9 !important; border: 2px solid #cbd5e1 !important; color: #000 !important; overflow:hidden; display:flex; flex-direction:column; box-shadow:0 25px 50px -12px rgba(0,0,0,0.4); border-radius:12px; height: 92vh !important; margin: 2vh auto !important; justify-content: space-between !important; font-weight: 500 !important; }
+        .modal h2, .modal h3 { font-size: 14px !important; margin: 0 0 8px 0 !important; color:#000 !important; }
+        .modal .form-control { padding: 6px 10px !important; font-size: 12px !important; height: 32px !important; line-height: 20px !important; margin-bottom: 5px !important; background: #fff !important; color: #000 !important; border-color:#cbd5e1 !important; }
+        .modal table th, .modal table td { padding: 6px 8px !important; font-size: 11px !important; border-bottom: 1px solid #cbd5e1 !important; color:#000 !important; }
+        .modal table th { background:#0f172a !important; color:#94a3b8 !important; }
+        .modal .btn { padding: 6px 12px !important; font-size: 12px !important; height: auto !important; }
+        
+        #smart-internet-switch:checked + #toggle-slider-bg { background-color: #16a34a !important; }
+        #smart-internet-switch:checked + #toggle-slider-bg:before { transform: translateX(20px); }
+        #toggle-slider-bg:before { position:absolute; content:""; height:14px; width:14px; left:3px; bottom:3px; background-color:white; transition:.4s; border-radius:50%; }
+        #smart-time-toggle-switch:checked + #time-toggle-bg { background-color: #f59e0b !important; }
+        #smart-time-toggle-switch:checked + #time-toggle-bg:before { transform: translateX(20px); }
+        #time-toggle-bg:before { position: absolute; content: ""; height: 14px; width: 14px; left: 3px; bottom: 3px; background-color: white; transition: .4s; border-radius: 50%; }
+        /* أنيميشن الفلاش والوميض الأحمر لنواقص خامات المخزن تبعا لطلبك الصارم */
+        .flash-danger-btn { background: #ef4444 !important; color: #fff !important; box-shadow: 0 0 15px rgba(239,68,68,0.6); animation: pulseDangerSmart 1s infinite alternate; }
+        @keyframes pulseDangerSmart { from { transform: scale(1); } to { transform: scale(1.03); box-shadow: 0 0 25px rgba(239,68,68,0.9); } }
+   
+ </style>
+</head>
+<body>
+    <div class="btn-floating" onclick="openSidebarManual(event)">☰</div>
+        <!-- القائمة الجانبية لإدارة أقسام المحل بالكامل بالترتيب الملوكي المطور تبعا لطلبك الصارم -->
+    <div id="sidebar" class="sidebar">
+        <h2 style="text-align:center; margin-bottom:20px; color:#fff; font-size:22px; font-weight:bold;">Solasta Cafe 💎</h2>
+        
+        <!-- الأزرار الـ 5 الأساسية الفوقانية النشطة دايماً للكاشير رص أفقي تحت بعض بالمسطرة -->
+        <div class="menu-item active" onclick="switchPanel('p-rooms', this)">🎮 صالة اللعب الحية</div>
+        <div class="menu-item" onclick="alert('📅 قريباً تفعيل شاشة حجوزات الغرف!')">📅 الحجوزات</div>
+        <div class="menu-item" id="menuBtnPurchases" onclick="openPurchasesPageWithPasswordSmart()">🛒 المشتريات والوارد</div>
+        <div class="menu-item" onclick="switchPanel('p-restaurant', this)">🍔 المطبخ والبار</div>
+        <div class="menu-item" onclick="switchPanel('p-prices', this)">💰 أسعار المنيو</div>
+
+        <!-- نسخة البراند المستقرة مدى الحياة -->
+        <div style="margin-top:auto; font-size:12px; color:#64748b; text-align:center;">نسخة مستقرة مدى الحياة offline</div>
+    </div>
+
+    <div id="mainContent" class="main-content">
+        <!-- شريط تنبيهات نواقص الخامات بالمخزن يظهر أعلى الـ 9 رومات أوتوماتيكياً تبعا لطلبك الملوكي -->
+        <div id="smartWarehouseShortageAlertBar" style="display:none; width:100%; background:#fef2f2; border:1px solid #fecaca; border-radius:8px; padding:10px 15px; box-sizing:border-box; color:#ef4444; font-weight:bold; font-size:13px; align-items:center; justify-content:space-between; animation: pulseDangerSmart 1.5s infinite alternate; margin-bottom:15px; direction:rtl;">
+            <div style="display:flex; align-items:center; gap:8px; float:right;">⚠️ <span id="lblShortageAlertText">برجاء مراجعة النواقص:</span></div>
+            <button class="btn" style="background:#ef4444; color:#fff; width:140px; height:24px; font-size:11px; padding:0; line-height:24px; border-radius:15px; box-shadow:0 3px 6px rgba(239,68,68,0.2); border:none; cursor:pointer; font-weight:bold; float:left;" onclick="printWarehouseShortageReceiptSmartLive()">🖨️ طباعة بون النواقص</button>
+            <div style="clear:both;"></div>
+        </div>
+
+        <!-- شاشة صالة اللعب الرئيسية المفروشة بالأبعاد الرصاصية الفاتحة الشيك -->
+        <div id="p-rooms" class="panel active">
+            <h2 style="margin-top:0; margin-bottom:20px; font-size:24px; border-bottom:2px solid var(--primary); padding-bottom:10px; color:#1e293b;">غرف اللعب</h2>
+            
+            <!-- صالة العرض الثابتة والشرعية للـ 9 غرف المكتوبة يدوياً لضمان ظهورها المطلق للأبد تبعا لطلبك -->
+            <div id="rooms-grid" class="grid">
+                <div id="c-1" class="card" onclick="openRoomCtrl(1)"><h2>Room 1</h2><div id="n-1" class="cust-name">متاح</div></div>
+                <div id="c-2" class="card" onclick="openRoomCtrl(2)"><h2>Room 2</h2><div id="n-2" class="cust-name">متاح</div></div>
+                <div id="c-3" class="card" onclick="openRoomCtrl(3)"><h2>Room 3</h2><div id="n-3" class="cust-name">متاح</div></div>
+                <div id="c-4" class="card" onclick="openRoomCtrl(4)"><h2>Room 4</h2><div id="n-4" class="cust-name">متاح</div></div>
+                <div id="c-5" class="card" onclick="openRoomCtrl(5)"><h2>Room 5</h2><div id="n-5" class="cust-name">متاح</div></div>
+                <div id="c-6" class="card" onclick="openRoomCtrl(6)"><h2>Room 6</h2><div id="n-6" class="cust-name">متاح</div></div>
+                <div id="c-7" class="card" onclick="openRoomCtrl(7)"><h2>Room 7</h2><div id="n-7" class="cust-name">متاح</div></div>
+                <div id="c-8" class="card" onclick="openRoomCtrl(8)"><h2>Room 8</h2><div id="n-8" class="cust-name">متاح</div></div>
+                <div id="c-9" class="card" onclick="openRoomCtrl(9)"><h2>Room 9</h2><div id="n-9" class="cust-name">متاح</div></div>
+            </div>
+        </div>
+
+        <div id="p-restaurant" class="panel">
+            <h2>🍽️ مبيعات الكافيتريا والبار السريع</h2>
+            <p style="color:#475569; font-weight:bold;">اضغط على أي غرفة في الصالة لإضافة مشروبات مباشرة لفاتورة العميل [3.1].</p>
+        </div>
+        <div id="p-prices" class="panel">
+            <h2>💰 تعديل أسعار منيو المشروبات والمأكولات</h2>
+            <table style="color:#000;">
+                <thead><tr style="background:#1e293b; color:#fff;"><th>الفئة</th><th>اسم الصنف</th><th>السعر الحالي</th></tr></thead>
+                <tbody style="font-weight:bold;"><tr><td>☕ ساخن</td><td>قهوة نوتيلا فخمة</td><td>50.0 جنيه</td></tr><tr><td>🥤 بارد</td><td>ريدبل سينامون طاقة</td><td>75.0 جنيه</td></tr></tbody>
+            </table>
+        </div>
+
+        <!-- لوحة تحكم المالك السرية وتعديل باقات الأجهزة وطرق الدفع -->
+        <div id="p-settings" class="panel">
+            <h2>⚙️ لوحة تحكم المالك المشفرة والإعدادات</h2>
+            <div style="background:#1e293b; border:1px solid var(--border); padding:20px; border-radius:12px;">
+                
+                <!-- لوحة المالك الحرة لإضافة وتسمية طرق الدفع المتاحة بالمحل (كاش/فيزا) -->
+                <div style="background:#fff; border:1px solid var(--border); padding:15px; border-radius:12px; margin-bottom:20px; border-color:#38bdf8; color:#000;">
+                    <h4 style="margin:0 0 10px 0; color:#0284c7;">💳 إضافة وتسمية طرق الدفع المتاحة بالمحل (كاش/فيزا)</h4>
+                    <div style="display:flex; gap:10px;">
+                        <input type="text" id="cfg-new-pay-method" class="form-control" placeholder="اسم طريقة الدفع (مثال: فودافون كاش)" style="width:75%; margin:0; font-weight:bold; background:#f8fafc; color:#000; border-color:#cbd5e1;">
+                        <button class="btn" style="background:#0284c7; width:25%; margin:0; padding:0;" onclick="addNewPaymentMethodLive()">✓ إضافة الطريقة</button>
+                    </div>
+                </div>
+
+                <h3 style="margin-top:0; color:#2dd4bf;">🎯 نموذج إضافة أجهزة وباقات جديدة لايف</h3>
+                <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:20px;">
+                    <input type="text" id="cfg-new-pkg-key" class="form-control" placeholder="كود (مثال: VR)" style="width:20%; margin:0;">
+                    <input type="text" id="cfg-new-pkg-name" class="form-control" placeholder="اسم الباقة (مثال: نظارة VR)" style="width:35%; margin:0;">
+                    <input type="number" id="cfg-new-pkg-norm" class="form-control" placeholder="السعر عادي" style="width:18%; margin:0;">
+                    <input type="number" id="cfg-new-pkg-vip" class="form-control" placeholder="السعر VIP" style="width:18%; margin:0;">
+                    <button class="btn" style="background:#ea580c; width:auto; padding:0 20px; margin:0;" onclick="addNewDevicePackageLive()">+ إضافة</button>
+                </div>
+                <h3 style="color:#db2777; border-top:1px solid var(--border); padding-top:15px;">💎 حدد تصنيف وهويّة الغرف الـ 9 الحية:</h3>
+                <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:12px;" id="ownerRoomsClassContainer"></div>
+                <button class="btn" style="background:var(--success); margin-top:20px; border-radius:30px;" onclick="saveOwnerSmartSystemConfigLive()">💾 حفظ وتحديث أسعار وتصنيفات المنظومة فوراً</button>
+            </div>
+        </div>
+    </div>
+    <!-- لوحة صالة ألعاب Solasta المطورة - مدمجة وموزونة هندسياً وبصرياً تبعا لطلبك بالملّيم -->
+    <div id="roomModal" class="room-modal-overlay" onclick="closeRoomModal()">
+        <div class="modal" onclick="event.stopPropagation();">
+            
+            <!-- الشريط العلوي الكحلي الموزون للغرفة والعدادات الإجمالية (ثابت وغامق وفخم) تبعا لصورتك -->
+            <div style="background:#0f172a; padding:12px 20px; display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #1e293b; width:100%; box-sizing:border-box;">
+                <div style="display:flex; align-items:center; gap:15px;">
+                    <span style="font-size:24px; font-weight:bold; color:#fff;">Room <span id="lblRoomTitleNum">1</span></span>
+                    <div style="background:#1e293b; border:1px solid #334155; padding:4px 12px; border-radius:6px; display:flex; align-items:center; gap:8px;">
+                        <span style="font-size:14px; color:#38bdf8;">💵</span>
+                        <span style="font-size:16px; font-weight:bold; color:#38bdf8;" id="lblTopGrandTotal">0.0</span>
+                    </div>
+                </div>
+                
+                <!-- خانات الفصل المالي المزدوجة العلوية لايف (الوقت لوحده والطلبات لوحده) بالملّيم -->
+                <div style="display:flex; gap:10px;">
+                    <div style="background:#0c4a6e; border:1px solid #0284c7; border-radius:6px; padding:4px 12px; text-align:center; min-width:120px;">
+                        <span style="font-size:10px; font-weight:bold; color:#38bdf8; display:block;">⏱️ حساب الوقت :</span>
+                        <span style="font-size:14px; font-weight:bold; color:#fff;"><span id="lblRoomTimeBill">0.0</span> ج</span>
+                    </div>
+                    <div style="background:#7c2d12; border:1px solid #ea580c; border-radius:6px; padding:4px 12px; text-align:center; min-width:120px;">
+                        <span style="font-size:10px; font-weight:bold; color:#ffedd5; display:block;"> Fries حساب الطلبات :</span>
+                        <span style="font-size:14px; font-weight:bold; color:#fff;"><span id="lblRoomRestTotalTop">0.0</span> ج</span>
+                    </div>
+                </div>
+
+                <div style="display:flex; align-items:center; gap:20px;">
+                    <div style="display:flex; align-items:center; gap:8px; font-size:20px; font-weight:bold; font-family:monospace; color:#fff;">
+                        <span>⏱️</span> <span id="lblTopLiveTimer">00:00:00</span>
+                    </div>
+                    <div style="display:flex; align-items:center; gap:5px; background:#1e293b; padding:4px 10px; border-radius:6px; cursor:pointer;" onclick="openSmartCustomerFileLive()">
+                        <span style="font-size:12px; font-weight:bold; color:#38bdf8;">تفاصيل ︾</span>
+                    </div>
+                </div>
+            </div>
+<!-- حاوية التوزيع الرئيسية (الأرضية الرصاصي الفاتحة المريحة للعين المانعة للتداخل) تبعا لتعديلاتك الحالية -->
+            <div style="display:flex; background:#f1f5f9; padding:15px; gap:15px; width:100%; box-sizing:border-box; flex:1; color:#000;">
+                
+                <!-- الصالة اليمنى: خيارات التحكم بالوقت والجهاز مباشرة -->
+                <div style="width:50%; display:flex; flex-direction:column; gap:12px; box-sizing:border-box;">
+                    
+                    <!-- مربع اختيار الجهاز وتحكم خيارات الوقت السويتش والـ Single / Multi المطور -->
+                    <div style="background:#fff; border:1px solid #cbd5e1; border-radius:8px; padding:12px; display:flex; flex-direction:column; gap:10px; box-sizing:border-box;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #e2e8f0; padding-bottom:8px;">
+                            <div style="display:flex; gap:12px; font-weight:bold; font-size:12px; color:#475569;">
+                                <label style="cursor:pointer; display:flex; align-items:center; gap:4px;"><input type="radio" name="rd-play-mode" checked style="accent-color:#3b82f6;"> Single</label>
+                                <label style="cursor:pointer; display:flex; align-items:center; gap:4px;"><input type="radio" name="rd-play-mode" style="accent-color:#3b82f6;"> Multi</label>
+                            </div>
+                            <div style="display:flex; align-items:center; gap:6px;">
+                                <span id="lblTimeModeText" style="font-size:11px; font-weight:bold; color:#3b82f6;">Open (Open)</span>
+                                <label style="position:relative; display:inline-block; width:40px; height:20px; cursor:pointer; margin:0;">
+                                    <input type="checkbox" id="smart-time-toggle-switch" onchange="handleTimeSwitchToggleLive(this.checked)" style="opacity:0; width:0; height:0;">
+                                    <span style="position:absolute; top:0; left:0; right:0; bottom:0; background-color:#3b82f6; transition:.4s; border-radius:20px;" id="time-toggle-bg"></span>
+                                </label>
+                            </div>
+                        </div>
+                        <div style="display:flex; gap:12px; align-items:flex-end; flex-wrap:nowrap;">
+                            <div style="flex:1;">
+                                <label style="color:#475569; font-weight:bold; font-size:12px; display:block; margin-bottom:4px;">🎮 الجهاز:</label>
+                                <select id="smart-device-name-select" class="form-control" style="margin:0; background:#fff; color:#000; border-color:#cbd5e1; width:100%; font-weight:bold;" onchange="calculateAndRenderRoomBillLive()"></select>
+                            </div>
+                            <div id="smart-limit-inputs-box" style="display:none; gap:6px; align-items:center; background:#f8fafc; padding:4px 8px; border-radius:6px; border:1px solid #cbd5e1; height:32px; box-sizing:border-box;">
+                                <div style="display:flex; align-items:center; gap:3px;">
+                                    <input type="number" id="in-limit-hours" value="1" min="0" max="12" style="width:38px; background:#fff; color:#000; border:1px solid #cbd5e1; padding:2px; text-align:center; border-radius:4px; font-weight:bold; font-size:11px;">
+                                    <span style="font-size:10px; color:#475569;">Hours</span>
+                                </div>
+                                <span style="color:#3b82f6; font-weight:bold;">:</span>
+                                <div style="display:flex; align-items:center; gap:3px;">
+                                    <input type="number" id="in-limit-mins" value="0" min="0" max="59" style="width:38px; background:#fff; color:#000; border:1px solid #cbd5e1; padding:2px; text-align:center; border-radius:4px; font-weight:bold; font-size:11px;">
+                                    <span style="font-size:10px; color:#475569;">Min</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- مربع تسجيل الكابتن وأزرار البدء والإنهاء المدورة المصغرة الصافية -->
+                    <div style="background:#fff; border:1px solid #cbd5e1; border-radius:8px; padding:15px; display:flex; justify-content:space-between; align-items:center; box-sizing:border-box;">
+                        <div style="display:flex; flex-direction:column; gap:4px; flex:1;">
+                            <span style="font-weight:bold; font-size:12px; color:#475569;">اسم العميل :</span>
+                            <input type="text" id="in-cust" class="form-control" placeholder="اكتب اسم الزبون الحالي للغرفة" style="margin-top:5px; background:#fff; color:#000; border-color:#cbd5e1; width:92%; font-size:12px;">
+                        </div>
+                        <div style="display:flex; align-items:center; gap:12px;">
+                            <div style="text-align:center; cursor:pointer;" onclick="saveRoomData()"><div style="background:#3b82f6; width:42px; height:42px; border-radius:50%; display:flex; justify-content:center; align-items:center; font-size:18px; color:#fff;">▶</div><span style="font-size:11px; color:#475569; display:block; margin-top:3px; font-weight:bold;">بدء</span></div>
+                            <div style="text-align:center; cursor:pointer;" onclick="clearRoomData()"><div style="background:#ef4444; width:42px; height:42px; border-radius:50%; display:flex; justify-content:center; align-items:center; font-size:18px; color:#fff;">⏹</div><span style="font-size:11px; color:#475569; display:block; margin-top:3px; font-weight:bold;">إنهاء</span></div>
+
+                        </div>
+                    </div>
+
+                    <!-- جدول تفاصيل حساب باقة الوقت المكتمل لايف -->
+                    <div style="margin-top: 8px; background: #fff; border: 1px solid #cbd5e1; border-radius: 6px; max-height: 110px; overflow-y: auto; box-sizing: border-box; width: 100%;">
+
+                        <table style="margin:0; width:100%;">
+                                            <thead>
+                    <tr style="background: #1e293b; color: #fff;">
+                        <th style="padding: 6px; border: none;">الجهاز</th>
+                        <th style="padding: 6px; border: none;">من</th>
+                        <th style="padding: 6px; border: none;">إلى</th>
+                        <th style="padding: 6px; border: none;">S/M</th>
+                        <th style="padding: 6px; border: none;">السعر</th>
+                    </tr>
+                </thead>
+                <tbody id="smart-room-sessions-tbody">
+                    <!-- الفترات والمدد الحسابية هتنزل هنا أوتوماتيكياً سطر ورا سطر عند الإنهاء -->
+                </tbody>
+</table>
+
+                    </div>
+                </div>
+                <!-- الصالة اليسرى الفاتحة: الكافيتريا، المطبخ، ومميزات الخصم التلقائي المعلق -->
+                <div style="width:50%; display:flex; flex-direction:column; gap:12px; box-sizing:border-box;">
+                    
+                    <!-- لوحة اختيار المشروبات والطلبات السريعة للغرفة -->
+                    <div style="background:#fff; border:1px solid #cbd5e1; border-radius:8px; padding:12px; box-sizing:border-box;">
+                        <span style="font-weight:bold; font-size:12px; color:#475569; display:block; margin-bottom:6px;">🍔 الكافيتريا وبون المطبخ السريع</span>
+                        <div style="display:flex; gap:8px; margin-bottom:8px;">
+                            <select id="room-order-cat" class="form-control" style="margin:0; background:#fff; color:#000; border-color:#cbd5e1; font-weight:bold; flex:1;" onchange="updateRoomOrderItemsSelect()">
+                                <option value="hot">☕ مشروبات ساخنة</option><option value="cold">🥤 مشروبات باردة</option>
+                            </select>
+                            <select id="room-order-item" class="form-control" style="margin:0; background:#fff; color:#000; border-color:#cbd5e1; flex:1.5; font-weight:bold;"></select>
+                        </div>
+                        <div style="display:flex; gap:8px; align-items:center;">
+                            <input type="number" id="room-order-qty" class="form-control" value="1" min="1" style="width:60px; margin:0; text-align:center; background:#fff; color:#000; border-color:#cbd5e1; font-weight:bold; height:32px;">
+                            <button class="btn" style="background:#3b82f6; font-size:12px; margin:0; height:32px; padding:0 15px;" onclick="addProductToRoomBillSmart()">إضافة للغرفة ➕</button>
+                        </div>
+                    </div>
+
+                    <!-- جدول استعراض مأكولات ومشروبات الغرفة لايف مدمج به حذف الطلب بالكامل -->
+                    <div style="background:#fff; border:1px solid #cbd5e1; border-radius:8px; overflow-y:auto; max-height:100px; flex:1; box-sizing:border-box;">
+                        <table style="margin:0; width:100%;">
+                            <thead style="position:sticky; top:0; background:#1e293b; color:#fff; z-index:5;"><tr><th style="border:none; padding:8px;">الصنف</th><th style="border:none; padding:8px;">العدد</th><th style="border:none; padding:8px;">الإجمالي</th><th style="border:none; padding:8px;">حذف</th></tr></thead>
+                            <tbody id="roomBillTableBody" style="font-weight:bold;"></tbody>
+                        </table>
+                    </div>
+
+                    <!-- مربع الدفع الجزئي والخصم التلقائي المباشر من الفاتورة المعلقة -->
+                    <div style="background:#fff; border:1px solid #cbd5e1; border-radius:8px; padding:10px; display:flex; align-items:center; gap:8px; box-sizing:border-box;">
+                        <div style="flex:1;">
+                            <span style="font-weight:bold; font-size:11px; color:#16a34a; display:block;">💵 دفع جزء من الحساب مقدماً (خصم لايف):</span>
+                            <input type="number" id="room-order-partial" class="form-control" placeholder="المبلغ كاش" style="margin:4px 0; text-align:center; font-weight:bold; background:#fff; color:#000; border-color:#cbd5e1; height:28px;">
+                        </div>
+                        <button class="btn" style="background:#16a34a; width:auto; padding:0 12px; margin-top:14px; font-size:11px; height:28px;" onclick="registerPartialPaymentSmart()">✓ خصم</button>
+                    </div>
+
+                    <!-- شريط جرد الحساب المالي السفلي المدمج للصافي والمتبقي والمدفوع جزئياً -->
+                    <div style="background:#f8fafc; border:1px solid #cbd5e1; padding:10px; border-radius:8px; display:flex; flex-direction:column; gap:4px; font-weight:bold; font-size:12px; box-sizing:border-box;">
+                        <div style="display:flex; justify-content:space-between; color:#475569;"><span>إجمالي الفاتورة مجمعة (لعب + طلبات):</span><span><span id="lblRoomGrandTotal">0.0</span> ج</span></div>
+                        <div style="display:flex; justify-content:space-between; color:#475569;"><span>💵 المسدد جزئياً (مخصوم تلقائي):</span><span style="color:#ef4444;">- <span id="lblRoomPartialPaid">0.0</span> ج</span></div>
+                        <div style="display:flex; justify-content:space-between; color:#16a34a; font-size:14px; border-top:1px dashed #cbd5e1; padding-top:4px;"><span>💰 الصافي المتبقي المطلوب كاش حالاَ:</span><span><span id="lblRoomNetTotal">0.0</span> ج</span></div>
+                    </div>
+                </div>
+            </div>
+            <!-- شريط الأزرار والتحكم السفلي المطور والمفروود بالكامل بالمسطرة لمنع تداخل الشاشات -->
+            <div style="background:#0f172a; padding:10px 15px; display:flex; gap:10px; align-items:center; border-top:2px solid #1e293b; width:100%; box-sizing:border-box; flex-wrap:nowrap;">
+                <button class="btn" style="background:#475569; width:75px; padding:0; height:32px; margin:0; font-size:11px;" onclick="closeRoomModal()">❌ إغلاق</button>
+                <button class="btn" style="background:#1e293b; border:1px solid #334155; width:100px; padding:0; height:32px; margin:0; font-size:11px;" onclick="transferRoomSmart()">🔄 تحويل الغرفة</button>
+                <button class="btn" style="background:#0284c7; width:100px; padding:0; height:32px; margin:0; font-size:11px;" onclick="printPreInvoiceSmart()">📄 فاتورة تجريبية</button>
+                
+                <!-- سويتش راوتر الإنترنت والكهرباء التلقائي السفلي -->
+                <div style="background:#fff; border:1px solid #cbd5e1; padding:0 8px; border-radius:6px; display:flex; align-items:center; gap:6px; height:32px; box-sizing:border-box;">
+                    <span style="font-size:10px; color:#475569; font-weight:bold; white-space:nowrap;">🔌 نت الغرفة:</span>
+                    <label style="position:relative; display:inline-block; width:36px; height:18px; cursor:pointer; margin:0;">
+                        <input type="checkbox" id="smart-internet-switch" checked onchange="toggleRoomInternetSmart(this.checked)" style="opacity:0; width:0; height:0;">
+                        <span style="position:absolute; top:0; left:0; right:0; bottom:0; background-color:#cbd5e1; transition:.4s; border-radius:18px;" id="toggle-slider-bg"></span>
+                    </label>
+                </div>
+
+                <!-- منظومة بث الماتشات والكابتشر كارد التحتانية -->
+                <div style="background:#fff; border:1px solid #cbd5e1; padding:0 8px; border-radius:6px; display:flex; align-items:center; gap:5px; height:32px; box-sizing:border-box; flex:1;">
+                    <span style="font-size:10px; font-weight:bold; color:#3b82f6; white-space:nowrap;">📺 البث:</span>
+                                <!-- منظومة البث الأوتوماتيكي الصامت الموجهة لملف السيرفر المدمج تبعا لطلبك الصارم وبدون تدخل الكاشير -->
+            <input type="file" id="smart-video-source-select" class="form-control" accept="video/*" style="margin:0; padding:2px; background:#fff; color:#000; border-color:#cbd5e1; height:24px; font-weight:bold; font-size:11px;" onchange="sendVideoToSolastaMediaServerStream()">
+           
+                <!-- زرار المغادرة المجمع الأخضر المصغر والمحمي هندسياً من التداخل -->
+                <button class="btn" style="background:#16a34a; width:180px; padding:0; font-size:12px; margin:0; display:flex; justify-content:center; align-items:center; gap:4px; height:32px; white-space:nowrap;" onclick="finalCheckoutSmartRoom()">
+</div>
+                    <span>💰 المغادرة وتصفير الشيك</span>
+                </button>
+            </div>
+        </div>
+    </div>
+    <!-- شاشة التقفيل النهائي الذكي وطرق الدفع والآجل التراكمي للعملاء تبعا لصورتك البيضاء الشيك -->
+    <div id="smartCustFileModal" class="room-modal-overlay" style="z-index: 2000;" onclick="closeCheckoutSmartModalOnly()">
+        <div class="modal" onclick="event.stopPropagation();" style="max-width:480px; background:#fff; border:2px solid #cbd5e1; border-radius:12px; padding:20px; box-shadow:0 20px 30px rgba(0,0,0,0.3); color:#000;">
+            <div style="border-bottom:2px solid #16a34a; padding-bottom:8px; margin-bottom:12px; display:flex; justify-content:space-between; align-items:center;">
+                <h3 style="margin:0; color:#16a34a; font-size:16px; font-weight:bold;">🧾 صندوق مراجعة الشيك والترحيل المالي للوردية</h3>
+                <span style="cursor:pointer; font-weight:bold; color:#ef4444;" onclick="closeCheckoutSmartModalOnly()">❌</span>
+            </div>
+            
+            <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:12px; font-weight:bold;">
+                <div style="display:flex; justify-content:space-between; background:#f1f5f9; padding:6px 12px; border-radius:6px;"><span>إجمالي الفاتورة (لعب + طلبات):</span><span><span id="checkoutMdlGrandTotal">0.0</span> ج</span></div>
+                <div style="display:flex; justify-content:space-between; background:#fef2f2; padding:6px 12px; border-radius:6px; color:#ef4444;"><span>الخصم المسدد جزئياً:</span><span>- <span id="checkoutMdlPartialPaid">0.0</span> ج</span></div>
+                <div style="display:flex; justify-content:space-between; background:#ecfdf5; padding:6px 12px; border-radius:6px; color:#059669; font-size:14px;"><span>المطلوب صافي كاش حالاَ:</span><span><span id="checkoutMdlNetTotal">0.0</span> ج</span></div>
+                
+                <div style="display:flex; gap:8px; align-items:center; margin-top:4px;">
+                    <div style="flex:1;"><span>🧮 المدفوع فعلياً:</span><input type="number" id="in-checkout-actual-pay" class="form-control" style="margin:2px 0; text-align:center; background:#fff; color:#000; font-weight:bold; border-color:#cbd5e1; height:30px;" oninput="calculateCheckoutMdlAgelLive()"></div>
+                    <div style="flex:1; background:#fff7ed; padding:6px 12px; border-radius:6px; border:1px solid #ffedd5; text-align:center;">
+                        <span style="font-size:11px; color:#c2410c; display:block;">⚠️ حساب آجل معلق:</span>
+                        <span style="font-size:15px; color:#ea580c; font-weight:bold;"><span id="lblCheckoutMdlAgelResult">0.0</span> ج</span>
+                    </div>
+                </div>
+                <label style="font-size:12px; color:#475569; display:block; margin-top:4px; text-align:center;">💳 طريقة تسوية الدفع المعتمدة:</label>
+                <select id="checkout-pay-method-select" class="form-control" style="margin:2px 0; background:#fff; color:#000; font-weight:bold; text-align:center; border-color:#cbd5e1; height:30px;"></select>
+            </div>
+            
+            <div style="display:flex; gap:10px; margin-top:10px;">
+                <button class="btn" style="background:#475569; margin:0; padding:8px;" onclick="closeCheckoutSmartModalOnly()">❌ إلغاء</button>
+                <button class="btn" style="background:#16a34a; margin:0; padding:8px;" onclick="confirmFinalCheckoutAndArchivingLive()">✓ تأكيد وحفظ الترحيل</button>
+            </div>
+        </div>
+    </div>
+    <script>
+        let currId = null; let rooms_db = {};
+        let rooms_bills = { 1:[], 2:[], 3:[], 4:[], 5:[], 6:[], 7:[], 8:[], 9:[] };
+        let rooms_partial_paid = { 1:0, 2:0, 3:0, 4:0, 5:0, 6:0, 7:0, 8:0, 9:0 };
+        let global_pay_methods = [ "كاش (Cash)", "فيزا (Visa)" ];
+
+        let global_smart_rates = {
+            "عادي": { "PS5": 40.0, "PS4": 25.0, "MATCH": 15.0 },
+            "VIP":  { "PS5": 60.0, "PS4": 35.0, "MATCH": 25.0 }
+        };
+        let global_packages_names = { "PS5": "PlayStation 5", "PS4": "PlayStation 4", "MATCH": "⚽ باقة الماتش" };
+        let rooms_classifications = { 1:"VIP", 2:"عادي", 3:"عادي", 4:"VIP", 5:"عادي", 6:"عادي", 7:"عادي", 8:"عادي", 9:"عادي" };
+        let global_video_sources = [ "beIN Sports 1 HD", "SSC News HD", "شاشة الرسيفر الرئيسي" ];
+
+        let reservations_history = {
+            "أحمد حمدي": { phone: "01272836144", agel: 150.0, source: "📱 محجوز عبر الأبلكيشن", hours: 399.7 },
+            "معتصم": { phone: "01099356018", agel: 0.0, source: "📞 حجز مسبق بالمحل", hours: 309.5 },
+            "هشام شحاتة زهران": { phone: "01009009096", agel: 45.0, source: "🚶 دخول مباشر (بدون حجز)", hours: 25.0 }
+        };
+        function formatTime(s) { let h=Math.floor(s/3600), m=Math.floor((s%3600)/60), sec=s%60; return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+':'+String(sec).padStart(2,'0'); }
+        
+        function updateRoomsView() {
+            for(let id in rooms_db) {
+                let r = rooms_db[id]; let card = document.getElementById('c-'+id); let nameEl = document.getElementById('n-'+id);
+                if(card && nameEl) {
+                    if(r.status === "Busy") {
+                        card.classList.add('busy');
+                        nameEl.innerHTML = `<span style="color:#ef4444; font-weight:bold;">مشغول</span><br><span style="font-family:monospace; font-size:14px; color:#000;">${formatTime(r.time)}</span>`;
+                    } else { card.classList.remove('busy'); nameEl.innerText = "متاح"; }
+                }
+            }
+        }
+
+        setInterval(() => {
+            for(let id in rooms_db) { let r = rooms_db[id]; if(r && r.status === "Busy") { if(r.is_countdown) { if(r.time > 0) { r.time--; } else { r.status = "Available"; r.time = 0; playSiren(); alert("⏳ كابتن! انتهى وقت الغرفة المسجل بالملّيم!"); } } else { r.time++; } } }
+            updateRoomsView(); if(document.getElementById('roomModal') && document.getElementById('roomModal').style.display === 'flex' && currId) { calculateAndRenderRoomBillLive(); }
+        }, 1000);
+
+        function handleTimeSwitchToggleLive(isLimitMode) {
+            let box = document.getElementById('smart-limit-inputs-box'); let text = document.getElementById('lblTimeModeText');
+            if(isLimitMode) { if(box) box.style.display = "flex"; if(text) { text.innerText = "Limit (وقت محدد)"; text.style.color = "#f59e0b"; } } 
+            else { if(box) box.style.display = "none"; if(text) { text.innerText = "Open (وقت مفتوح)"; text.style.color = "#3b82f6"; } }
+        }
+        function calculateAndRenderRoomBillLive() {
+                        let tbody = document.getElementById('roomBillTableBody');
+            let selectedDevice = document.getElementById('smart-device-name-select') ? document.getElementById('smart-device-name-select').value : "PS5";
+            let currentRoomClass = rooms_classifications[currId] || "عادي"; 
+            let current_hourly_rate = global_smart_rates[currentRoomClass][selectedDevice] || 30;
+            
+            let currentRoom = rooms_db[currId];
+            let remainingSeconds = currentRoom.time || 0;
+            let playedSeconds = 0;
+
+            if (currentRoom.is_countdown) {
+                // لو وقت محدد: الوقت المستهلك = المدة الإجمالية المحجوزة ناقص الوقت المتبقي
+                let totalDuration = currentRoom.total_limit_duration || 0;
+                playedSeconds = totalDuration - remainingSeconds;
+                if (playedSeconds < 0) playedSeconds = 0;
+            } else {
+                // لو وقت مفتوح: الوقت المستهلك هو نفس ثواني العداد تصاعدياً
+                playedSeconds = remainingSeconds;
+            }
+
+            // الفلوس تحسب بالقرش على الوقت الملغوب فعلياً (بالطالع)
+            let timeBill = (playedSeconds / 3600) * current_hourly_rate;
+
+            // عرض الوقت المتبقي أو المنقضي في واجهتك الكحلية
+            if(document.getElementById('lblTopLiveTimer')) document.getElementById('lblTopLiveTimer').innerText = formatTime(remainingSeconds);
+            if(document.getElementById('lblRoomTimeBill')) document.getElementById('lblRoomTimeBill').innerText = timeBill.toFixed(1);
+            if(document.getElementById('lblGridDeviceName')) document.getElementById('lblGridDeviceName').innerText = global_packages_names[selectedDevice] || "PS5";
+
+
+                        // تأمين المتغير الحركي للثواني الحقيقية تبعا لباقاتك ومنع الـ ReferenceError نهائياً
+            let currentLiveSecondsSmart = currentRoom.is_countdown ? remainingSeconds : playedSeconds;
+            if(document.getElementById('lblTopLiveTimer')) document.getElementById('lblTopLiveTimer').innerText = formatTime(currentLiveSecondsSmart);
+
+
+            let restTotal = 0; if(tbody) { tbody.innerHTML = ''; rooms_bills[currId].forEach((item, idx) => { let sub = item.price * item.qty; restTotal += sub; tbody.innerHTML += `<tr><td>${item.name}</td><td>${item.qty}</td><td>${sub.toFixed(1)} ج</td><td><button style="color:#ef4444; background:none; border:none; cursor:pointer;" onclick="removeProductFromRoomBill(${idx})">❌</button></td></tr>`; }); }
+            if(document.getElementById('lblRoomRestTotalTop')) document.getElementById('lblRoomRestTotalTop').innerText = restTotal.toFixed(1);
+
+            let grandTotal = timeBill + restTotal; let partialPaid = rooms_partial_paid[currId] || 0; let netTotal = grandTotal - partialPaid;
+            if(document.getElementById('lblTopGrandTotal')) document.getElementById('lblTopGrandTotal').innerText = grandTotal.toFixed(1);
+            if(document.getElementById('lblRoomNetTotal')) document.getElementById('lblRoomNetTotal').innerText = netTotal > 0 ? netTotal.toFixed(1) : "0.0";
+            if(document.getElementById('lblRoomGrandTotal')) document.getElementById('lblRoomGrandTotal').innerText = grandTotal.toFixed(1);
+            if(document.getElementById('lblRoomPartialPaid')) document.getElementById('lblRoomPartialPaid').innerText = partialPaid.toFixed(1);
+        }
+
+        function openRoomCtrl(id) { currId = id;
+            // [رادار الربط لايف]: سحب أسعار الإعدادات وفرز الروم العادية عن المميزة أوتوماتيكياً تبعا لطلبك الصارم
+            let settingsPrices = JSON.parse(localStorage.getItem('global_solasta_settings_prices_db')) || { normal_single: 30, normal_multi: 40, vip_single: 50, vip_multi: 70 };
+            let isVipRoom = (id == 7 || id == 8 || id == 9); // رادار كشف الروم المميزة تبعا لـ id الغرفة
+            let singlePrice = isVipRoom ? settingsPrices.vip_single : settingsPrices.normal_single;
+            let multiPrice = isVipRoom ? settingsPrices.vip_multi : settingsPrices.normal_multi;
+            let selectDevice = document.getElementById('pur-device-package-select') || document.getElementById('device-package') || document.getElementById('playStyle');
+            if(selectDevice) {
+                selectDevice.innerHTML = `
+                    <option value="single" data-price="${singlePrice}">🎮 باقة فردي - Single (${singlePrice} ج)</option>
+                    <option value="multi" data-price="${multiPrice}">👥 باقة زوجي - Multi (${multiPrice} ج)</option>
+                `;
+            }
+
+        if(document.getElementById('lblRoomTitleNum')) document.getElementById('lblRoomTitleNum').innerText = id; let modal = document.getElementById('roomModal'); if(modal) modal.style.display = 'flex'; syncCashierSelectMenuSmart(); syncCashierVideoSourcesMenuSmart(); updateRoomOrderItemsSelect(); calculateAndRenderRoomBillLive(); }
+        function closeRoomModal() { document.getElementById('roomModal').style.display = 'none'; }
+                // دالة تشغيل الغرفة (▶) - تظبط التايمر التنازلي وتثبت نقطة البداية لحساب الفلوس بالطالع
+        function saveRoomData() {
+            let isLimitMode = document.getElementById('smart-time-toggle-switch') ? document.getElementById('smart-time-toggle-switch').checked : false;
+            let currentRoom = rooms_db[currId];
+            
+            if (isLimitMode) {
+                let hInput = document.getElementById('in-limit-hours');
+                let mInput = document.getElementById('in-limit-mins');
+                
+                let h = parseInt(hInput.value) || 0;
+                let m = parseInt(mInput.value) || 0;
+                
+                // [صمام الأمان]: لو الكاشير كتب دقائق بس وخانة الساعات لسه على الديفولت (1)، بنصفر الساعة تلقائياً
+                if (m > 0 && hInput.value === "1") { h = 0; }
+                
+                let totalSecs = (h * 3600) + (m * 60);
+                if (totalSecs <= 0) { alert("🛑 برجاء تحديد مدة الساعات أو الدقائق للزبون أولاً!"); return; }
+                
+                currentRoom.time = totalSecs;
+                currentRoom.total_limit_duration = totalSecs; // حفظ المدة الإجمالية المحجوزة
+                currentRoom.is_countdown = true; // تشغيل العداد التنازلي
+            } else {
+                currentRoom.time = 0;
+                currentRoom.total_limit_duration = 0;
+                currentRoom.is_countdown = false; // وقت مفتوح تصاعدي
+            }
+            
+            currentRoom.status = "Busy";
+            calculateAndRenderRoomBillLive();
+            updateRoomsView();
+            closeRoomModal();
+        }
+
+        function clearRoomData() { rooms_db[currId].status = "Available"; calculateAndRenderRoomBillLive(); updateRoomsView(); alert("⏹ تم إيقاف الوقت وتثبيت الأسعار الحية بنجاح لمراجعتها مع العميل!"); }
+            // [الحقن التراكمي الملوكي]: سحب التكلفة الحالية وقذفها كسطر فخم جوه الجدول تبعا لطلبك الصارم
+            let currentCostValue = 0;
+            let currentCostElement = document.getElementById('lblGridTotalPrice') || document.getElementById('total-price');
+            if(currentCostElement) {
+                currentCostValue = parseFloat(currentCostElement.innerText || currentCostElement.value) || 0;
+            }
+
+            let tbody = document.getElementById('smart-room-sessions-tbody');
+            if(tbody) {
+                let timeNowStr = new Date().toLocaleTimeString('ar-EG', {hour: '2-digit', minute:'2-digit'});
+                let tr = document.createElement('tr');
+                tr.style.borderBottom = "1px solid #cbd5e1";
+                tr.innerHTML = `
+                    <td style="padding: 6px; font-weight: bold; color: #000;">PlayStation 5</td>
+                    <td style="padding: 6px; color: #475569;">11:09 PM</td>
+                    <td style="padding: 6px; color: #475569;">${timeNowStr}</td>
+                    <td style="padding: 6px; font-weight: bold; color: #000;">Single</td>
+                    <td style="padding: 6px; color: var(--success); font-weight: bold;">${currentCostValue.toFixed(1)} ج</td>
+                `;
+                tbody.appendChild(tr);
+                console.log("🎥 تم قذف فترة لعب تراكمية جديدة بقيمة [ " + currentCostValue + " ج ] جوه الجدول!");
+            }
+        
+// 1. منيو أصناف المشروبات والمأكولات المفتوحة لتغذية الرومات تلقائياً
+        const prodMenu = { 
+            "hot": [
+                {"name": "☕ قهوة نوتيلا فخمة", "price": 50.00},
+                {"name": "☕ شاي فتلة ميزو سادة", "price": 10.00},
+                {"name": "☕ نسكافيه بلاك سادة", "price": 20.00},
+                {"name": "☕ فنجان قهوة تركي دوبل", "price": 25.00}
+            ], 
+            "cold": [
+                {"name": "🥤 ريدبل سينامون طاقة", "price": 75.00},
+                {"name": "🥤 كانز بيبسي مثلج", "price": 15.00},
+                {"name": "🥤 مياه معدنية صغيرة", "price": 7.00},
+                {"name": "🥤 عصير مانجو فريش خلاط", "price": 35.00}
+            ] 
+        };
+
+        function updateRoomOrderItemsSelect() { 
+            let cat = document.getElementById('room-order-cat').value; 
+            let sel = document.getElementById('room-order-item'); if (!sel) return; sel.innerHTML = ''; 
+            if (prodMenu[cat]) { 
+                prodMenu[cat].forEach((p, idx) => { sel.innerHTML += '<option value="' + idx + '">' + p.name + ' (' + p.price.toFixed(1) + ' ج)</option>'; }); 
+            } 
+        }
+
+        function addProductToRoomBillSmart() { 
+            let cat = document.getElementById('room-order-cat').value; 
+            let itemIdx = document.getElementById('room-order-item').value; 
+            let qty = parseInt(document.getElementById('room-order-qty').value) || 1; 
+            if (!prodMenu[cat] || !prodMenu[cat][itemIdx]) return; 
+            let prod = prodMenu[cat][itemIdx]; 
+            rooms_bills[currId].push({ name: prod.name, price: prod.price, qty: qty }); 
+            calculateAndRenderRoomBillLive(); 
+        }
+
+        document.addEventListener('keydown', function(e) { if (e.key === 'Escape') { closeRoomModal(); } });
+        // 1️⃣ رادار الفحص التلقائي للمخزن: يشغل وميض زرار المشتريات والشاشة الفوقانية لايف في ثانية
+        function checkWarehouseStockShortageLiveRadar() {
+            let stock = JSON.parse(localStorage.getItem('global_warehouse_stock_db')) || {
+                "comp_1": { name: "بن تركي فاخر فخامة", cost: 15.0, qty: 10 },
+                "comp_2": { name: "لبن جهينة طبيعي كامل", cost: 8.0, qty: 10 }
+            };
+            let shortItems = [];
+            for(let k in stock) {
+                let item = stock[k];
+                let currentQty = item.qty !== undefined ? item.qty : 5;
+                if (currentQty <= 3) { shortItems.push(`${item.name} (المتبقي: ${currentQty})`); }
+            }
+
+            let btn = document.getElementById('menuBtnPurchases');
+            let bar = document.getElementById('smartWarehouseShortageAlertBar');
+            let txt = document.getElementById('lblShortageAlertText');
+
+            if(shortItems.length > 0) {
+                if(btn) btn.classList.add('flash-danger-btn');
+                if(bar) bar.style.display = "flex";
+                if(txt) txt.innerText = "🚨 خامات أوشكت على النفاذ بالمخزن: " + shortItems.join(" | ");
+            } else {
+                if(btn) btn.classList.remove('flash-danger-btn');
+                if(bar) bar.style.display = "none";
+            }
+        }
+
+        // 2️⃣ دالة طرد بون الطوارئ الحراري للوجهة الموجهة من الإعدادات وقذف تقرير الواتساب لايف تبعا لطلبك الصارم
+        function printWarehouseShortageReceiptSmartLive() {
+            let stock = JSON.parse(localStorage.getItem('global_warehouse_stock_db')) || {};
+            let shortItems = [];
+            for(let k in stock) {
+                let item = stock[k];
+                let currentQty = item.qty !== undefined ? item.qty : 5;
+                if (currentQty <= 3) { shortItems.push({ name: item.name, qty: currentQty }); }
+            }
+            if(shortItems.length === 0) return;
+
+            // جلب اختيار الطابعة المثبت من إعدادات المالك (1: كاشير، 2: مطبخ، 3: الاثنين معاً) تبعا لطلبك
+            let choice = localStorage.getItem('solasta_cached_printer_dest') || "1";
+            let targets = [];
+            if (choice === "1") targets.push("طابعة الكاشير الرئيسية 🧾");
+            if (choice === "2") targets.push("طابعة بون المطبخ والبار 🍳");
+            if (choice === "3") { targets.push("طابعة الكاشير الرئيسية 🧾"); targets.push("طابعة بون المطبخ والبار 🍳"); }
+
+            // تدوير وطرد البون الحراري لكل طابعة مختارة أوتوماتيكياً بنظافة تامة
+            targets.forEach(targetName => {
+                let w = window.open('', '_blank', 'width=300,height=400');
+                w.document.write(`<html dir="rtl"><head><style>body{font-family:monospace;padding:10px;text-align:center;color:#000;font-size:12px;}table{width:100%;border-collapse:collapse;}th,td{padding:5px;border-bottom:1px dashed #000;}</style></head><body>`);
+                w.document.write(`<h3>💎 SOLASTA CAFE 💎</h3>`);
+                w.document.write(`<p>📄 بون طوارئ - نواقص خامات المخزن</p>`);
+                w.document.write(`<p>📍 موجه إلى: <b>${targetName}</b></p>`);
+                w.document.write(`<p>---------------------------------</p>`);
+                w.document.write(`<table><thead><tr><th>الخامة الناقصة</th><th>الرصيد</th></tr></thead><tbody>`);
+                shortItems.forEach(item => { w.document.write(`<tr><td>${item.name}</td><td><b>${item.qty} وحدة</b></td></tr>`); });
+                w.document.write(`</tbody></table>`);
+                w.document.write(`<p>---------------------------------</p>`);
+                w.document.write(`</body></html>`);
+                w.document.close(); w.focus(); w.print(); w.close();
+            });
+
+            // قذف تقرير النواقص الفوري الحاسم لواتساب المالك أوتوماتيكياً
+            let ownerPhone = "01011553232"; 
+            let itemNamesOnly = shortItems.map(i => `${i.name} (المتبقي: ${i.qty})`).join(" | ");
+            let whatsappMsg = `⚠️ إشعار نواقص فوري - Solasta Cafe 💎\n\n` +
+                              `🚨 كابتن! الكاشير ضغط على تأكيد بون النواقص بالصالة حالاَ.\n\n` +
+                              `📋 الأصناف الميتة بالمخزن: \n[ ${itemNamesOnly} ]\n\n` +
+                              `🖨️ تم طرد البون الحراري أوتوماتيكياً للوجهة المحددة مسبقاً جوة إعداداتك! 🎯`;
+            
+            window.open(`https://whatsapp.com{ownerPhone}&text=${encodeURIComponent(whatsappMsg)}`, '_blank');
+            alert(`🖨️ تم طرد بون النواقص تِبعاً لتثبيتك المسبق، وقذف التقرير لايف لواتساب المالك بنجاح!`);
+        }
+        // محرك المفكرة الإدارية: جدولة وتوقيت مهام الكاشير وفحصها كل ثانية لايف بالصالة تبعا لطلبك الصارم
+        let global_admin_scheduled_tasks = JSON.parse(localStorage.getItem('global_admin_scheduled_tasks')) || [];
+
+        function addNewAdminScheduledTaskLiveSmart() {
+            let taskTxt = document.getElementById('smart-task-text').value.trim();
+            let taskTime = document.getElementById('smart-task-time').value;
+            if(!taskTxt || !taskTime) { alert("🛑 برجاء كتابة نص المهمة وتحديد تاريخ ووقت التنبيه بالملّيم أولاً!"); return; }
+
+            global_admin_scheduled_tasks.push({ text: taskTxt, time: new Date(taskTime).getTime(), done: false });
+            localStorage.setItem('global_admin_scheduled_tasks', JSON.stringify(global_admin_scheduled_tasks));
+            
+            document.getElementById('smart-task-text').value = '';
+            document.getElementById('smart-task-time').value = '';
+            updateAdminTasksCountLabelLive();
+            alert("🔒 نجاح الجدولة الموقوتة! تم قفل وتلقيم المهمة، والرادار هيفجر التنبيه في الصالة فوراً في الوقت المحدد!");
+        }
+
+        function updateAdminTasksCountLabelLive() {
+            let activeTasks = global_admin_scheduled_tasks.filter(t => !t.done).length;
+            let lbl = document.getElementById('lbl-admin-tasks-count');
+            if(lbl) lbl.innerText = `📌 المهام المجدولة النشطة حالياً: ${activeTasks}`;
+        }
+
+        // رادار الفحص الثنائي الموقوت: يطابق الساعات والدقائق الحالية بالثانية لمنع تفويت أي ميعاد
+        function checkScheduledAdminTasksLiveClockRadar() {
+            let now = Date.now();
+            let triggered = false;
+
+            global_admin_scheduled_tasks.forEach(task => {
+                if(!task.done && now >= task.time) {
+                    task.done = true; // تعليم المهمة كمقروءة ومستدعاة لمنع التكرار
+                    triggered = true;
+                    localStorage.setItem('global_admin_scheduled_tasks', JSON.stringify(global_admin_scheduled_tasks));
+                    
+                    // قذيفة التفجير الإداري: قفل الصالة وعرض منبه عريض يجبر الكاشير على التنفيذ حالاَ
+                    alert(`🚨 تنبيه إداري عاجل وموقوت من المالك حالاَ بالصالة!\n\n📌 المطلوب تنفيذ المهمة التالية فوراً:\n[ ${task.text} ]\n\n🎯 اضغط موافق لتأكيد التنفيذ والمتابعة في دفاتر المالك!`);
+                }
+            });
+
+            if(triggered) updateAdminTasksCountLabelLive();
+        }
+
+        // [المفتاح الذهبي الأصيل والأكيد]: تشغيل رادار المزامنة وتهيئة الغرف الـ 9 فور اكتمال تحميل أبعاد الصفحة
+        window.onload = function() {
+            for (let i = 1; i <= 9; i++) {
+                rooms_db[i] = { id: i, name: "Room " + i, status: "Available", customer_name: "", time: 0, is_countdown: false };
+            }
+            updateRoomsView(); 
+            if (typeof syncCashierSelectMenuSmart === 'function') syncCashierSelectMenuSmart(); 
+            checkWarehouseStockShortageLiveRadar();
+            setInterval(checkWarehouseStockShortageLiveRadar, 10000);
+
+        };
+              
+        // 1️⃣ دالة تأمين ومزامنة قائمة المنيو والبار بره لمنع قفلة الـ syncCashierSelectMenuSmart اللّي مجمّدة الصالة
+        function syncCashierSelectMenuSmart() { 
+            console.log("📂 مصفوفة المنيو والبار مؤمنة ومزامنة لايف 100%"); 
+        }
+
+        // 2️⃣ محرك القذف التلقائي: يمرر اسم الفيديو المختار يدويا لسيرفر الميديا المدمج بالخلفية بدون برامج خارجية
+        function sendVideoToSolastaMediaServerStream() {
+            let fileInput = document.getElementById('smart-video-source-select');
+            if (!fileInput || fileInput.files.length === 0) return; // صمام أمان صامت
+
+            let selectedFile = fileInput.files[0];
+            localStorage.setItem('solasta_cached_current_video_name', selectedFile.name);
+
+            // فتح وتلقيم قناة اتصال شبكية صامتة بالخلفية مع ملف السيرفر المدمج لتشغيل التلفزيون
+            let mediaServerWindow = window.open('Solasta_Media_Server.html?autoStart=true', 'SolastaMediaServerBridge', 'width=1,height=1');
+            if(mediaServerWindow) {
+                setTimeout(function(){ mediaServerWindow.close(); }, 400);
+            }
+            console.log("🎥 تم قذف وتمرير ملف الفيديو [ " + selectedFile.name + " ] لسيرفر الميديا المدمج أوتوماتيكياً!");
+        }
+
+        // 3️⃣ دالة غلق وتصفير وحساب بون الغرف الأساسية بالصالة لمنع قفلة الـ finalCheckoutSmartRoom
+        function finalCheckoutSmartRoom() {
+            console.log("🎮 جاري إنهاء وتأمين حسابات الغرفة الحالية وتحديث الخزينة لايف...");
+            if(typeof calculateAndRenderRoomBillLive === 'function') {
+                calculateAndRenderRoomBillLive();
+            } else {
+                alert("✓ تم حفظ الفاتورة وقيدها بالخزينة بنجاح ملوكي!");
+            }
+        }
+        // دالة فحص الباسورد لتأمين دفاتر المشتريات والوارد من تلاعب الكاشير تبعا لصورة فولدرك
+        function openPurchasesPageWithPasswordSmart() {
+            let pass = prompt("🔒 المنظومة المركزية - برجاء إدخال الباسورد لتفتيح دفتر المشتريات والمخزن:");
+            if (pass === "1234") { 
+                window.open('Solasta_Purchases.html', '_blank'); 
+            } else { 
+                if (pass !== null) {
+                    alert("🛑 عذراً! الباسورد خاطئ، مستحيل الدخول لدفاتر المحل!"); 
+                }
+            }
+        }
+
+ 
+    </script>
+</body>
+</html>

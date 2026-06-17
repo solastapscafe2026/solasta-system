@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Solasta Cafe - منظومة المشتريات والمدخلات المخزنية</title>
+    <style>
+        :root { --primary: #3b82f6; --success: #16a34a; --danger: #ef4444; --warning: #f59e0b; --background: #f1f5f9; --sidebar-bg: #1e293b; --text: #1e293b; --border: #cbd5e1; }
+        body { margin:0; font-family:system-ui, sans-serif; background:var(--background); color:var(--text); padding:25px; direction:rtl; }
+        .purchase-container { max-width: 1000px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+        .purchase-card { background: #fff; border-radius: 12px; padding: 20px; border: 1px solid var(--border); box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); }
+        .form-control { width:100%; padding:8px 12px; background:#fff; border:1px solid var(--border); border-radius:6px; color:#000; font-weight:bold; box-sizing:border-box; margin-bottom:10px; height: 34px; font-size: 12px; }
+        .btn { width:100%; padding:8px 15px; border:none; border-radius:6px; font-weight:bold; cursor:pointer; color:#fff; transition:0.2s; text-align:center; height: 34px; font-size: 12px; }
+        table { width:100%; border-collapse:collapse; margin-top:10px; color:#000; font-size: 12px; }
+        th, td { padding:10px; text-align:center; border-bottom:1px solid var(--border); }
+        th { background:#1e293b; color:#fff; }
+        .price-up { color: var(--danger); font-weight: bold; animation: blinkSmart 1s infinite; }
+        @keyframes blinkSmart { 50% { opacity: 0.5; } }
+    </style>
+</head>
+<body>
+    <div class="purchase-container">
+        <!-- شريط العنوان الملوكي للمشتريات -->
+        <div style="background:#fff; border-radius:12px; padding:15px 20px; border:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);">
+            <h2 style="margin:0; font-size:22px; font-weight:bold; color:#1e293b;">🛒 Solasta Cafe - وحدة تسجيل المشتريات والوارِد اليومي</h2>
+            <span style="background:var(--sidebar-bg); color:#fff; padding:5px 15px; border-radius:20px; font-size:12px; font-weight:bold;">رادار فحص زيادة الأسعار لايف</span>
+        </div>
+
+                       <!-- خانة اختيار خامات المخزن الوحيدة والصريحة تبعا لطلبك الحاسم لمنع العك البصري -->
+                <div style="flex: 2; min-width: 180px;">
+                    <label style="font-size: 11px; font-weight: bold; color: #64748b; display: block; margin-bottom: 4px;">🎯 الخامة المطلوبة بالمخزن:</label>
+                    <input type="text" id="smart-item-name" class="form-control" placeholder="اكتب اسم البضاعة أو المصروف هنا (مثال: بن كولومبي، كهرباء، حسنة)" style="margin: 0; font-weight: bold; background: #fff; color: #000; border: 1px solid #cbd5e1; height: 32px; font-size: 12px; text-align: right;" onchange="document.getElementById('pur-component-select').value = this.value"><input type="hidden" id="pur-component-select" value="">
+
+                </div>
+                <!-- 2. خانة الكمية / القطع الواردة لتظهر جنب الخامة مباشرة -->
+                <div style="flex: 1; min-width: 90px;">
+                    <label style="font-size: 11px; font-weight: bold; color: #64748b; display: block; margin-bottom: 4px;">📦 الكمية:</label>
+                    <input type="number" id="pur-component-qty" class="form-control" value="1" min="1" style="margin: 0; text-align: center; font-weight: bold; background: #fff; color: #000; border: 1px solid #cbd5e1;">
+                </div>
+
+                <!-- 3. خانة السعر اللّي هندخله بإيدينا ومش هيدخل من الهوى -->
+                <div style="flex: 1; min-width: 100px;">
+                    <label style="font-size: 11px; font-weight: bold; color: #64748b; display: block; margin-bottom: 4px;">💰 السعر الجديد للوحدة:</label>
+                    <input type="number" id="pur-component-price" class="form-control" placeholder="السعر ج" style="margin: 0; text-align: center; font-weight: bold; background: #fff; color: #000; border: 1px solid #cbd5e1;">
+                </div>
+
+                <!-- 4. زرار قيد الفاتورة الأخضر البطل اللّي هيطحن الداتا ويحدث الكاشير -->
+                <div style="width: 130px; margin-top: 22px;">
+                    <button class="btn" style="background: var(--success); color: #fff; font-weight: bold; border-radius: 20px; margin: 0; width: 100%; height: 40px; cursor: pointer;" onclick="addNewPurchaseInvoiceSmartLive()">✓ قيد الفاتورة</button>
+                </div>
+
+        <!-- جدول استعراض الفواتير المقيدة ومراقبة تضخم الخامات -->
+        <div class="purchase-card">
+            <h3 style="margin-top:0; color:#1e293b; font-size:15px; border-bottom:1px dashed var(--border); padding-bottom:6px;">📊 دفتر جرد المشتريات اليومي ومراقبة فروق الأسعار لايف:</h3>
+            <table style="background:#fff;">
+                <thead>
+                    <tr style="background:#1e293b; color:#fff;">
+                        <th>التاريخ والوقت</th>
+                        <th>اسم الخامة المخزنية</th>
+                        <th>الكمية الواردة</th>
+                        <th>السعر القديم بالسيستم</th>
+                        <th>السعر الجديد المورد</th>
+                        <th>حالة السعر التلقائية</th>
+                    </tr>
+                </thead>
+                <tbody id="purchaseInvoicesTableBody" style="font-weight:bold; text-align:center;">
+                    <!-- الفواتير بتنزل هنا بالمسطرة أوتوماتيك -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <script>
+        // مستودع خامات المخزن الفعالة بالمحل (البن، اللبن، النوتيلا) بأسعار الكوست الفردية بالقرش
+        let global_warehouse_stock_db = JSON.parse(localStorage.getItem('global_warehouse_stock_db')) || {
+            "comp_1": { name: "☕ بن تركي فاخر فخامة", cost: 15.0 },
+            "comp_2": { name: "🥛 لبن جهينة طبيعي كامل", cost: 8.0 },
+            "comp_3": { name: "🍫 نوتيلا أصلي كريمة", cost: 20.0 },
+            "comp_4": { name: "🌿 سيرب نعناع فريش مركز", cost: 5.0 }
+        };
+
+        // مصفوفة جرد الفواتير المسجلة بالوردية
+        let global_purchases_log = JSON.parse(localStorage.getItem('global_purchases_log')) || [];
+        
+        // جلب أسعار المنيو المشتركة عبر الكوبرا البرمجية للمزامنة ثلاثية الأبعاد
+        let global_menu_products = JSON.parse(localStorage.getItem('global_menu_products')) || {};
+        // دالة رص وتغذية خيارات سحب خامات المخزن أوتوماتيكياً في القائمة
+        function populateWarehouseSelectSmart() {
+            let sel = document.getElementById('pur-component-select'); if(!sel) return;
+            sel.innerHTML = '';
+            for(let k in global_warehouse_stock_db) {
+                let item = global_warehouse_stock_db[k];
+                sel.innerHTML += `<option value="${k}">📦 ${item.name} (التكلفة الحالية: ${item.cost} ج)</option>`;
+            }
+        }
+
+        // دالة رص وجرد دفتر المشتريات اليومي وفحص الفروق الملونة تبعا لطلبك بالملّيم
+        function renderPurchaseInvoicesTableLive() {
+            let tbody = document.getElementById('purchaseInvoicesTableBody'); if(!tbody) return; tbody.innerHTML = '';
+            
+            if(global_purchases_log.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" style="color:#94a3b8; padding:15px;">لا يوجد فواتير مسجلة اليوم بالدفتر</td></tr>`;
+                return;
+            }
+
+            global_purchases_log.forEach((log) => {
+                let statusHtml = '';
+                if(log.status === "up") {
+                    statusHtml = `<span class="price-up">🔺 زيادة سعر (%${log.diff_per})</span>`;
+                } else {
+                    statusHtml = `<span style="color:var(--success);">🟢 مستقر</span>`;
+                }
+
+                tbody.innerHTML += `<tr>
+                    <td style="color:#475569;">${log.date}</td>
+                    <td>${log.comp_name}</td>
+                    <td>${log.qty}</td>
+                    <td style="color:#475569;">${log.old_price.toFixed(1)} ج</td>
+                    <td style="color:${log.status === 'up' ? 'var(--danger)' : '#000'}">${log.new_price.toFixed(1)} ج</td>
+                    <td>${statusHtml}</td>
+                </tr>`;
+            });
+        }
+                   // دالة قيد الفاتورة المعتمدة: تقرأ من الخانة الواحدة وتحدث المخزن والمنيو أوتوماتيكياً تبعا لطلبك الصارم
+        function addNewPurchaseInvoiceSmartLive() {
+            let compKey = document.getElementById('pur-component-select').value;
+            let qty = parseInt(document.getElementById('pur-component-qty').value) || 1;
+            let newPrice = parseFloat(document.getElementById('pur-component-price').value) || 0;
+
+            if(newPrice <= 0) { alert("🛑 برجاء كتابة القيمة المالية الصحيحة للخامة أولاً."); return; }
+
+            // جلب بيانات الصنف من المخزن المشترك
+            let item = global_warehouse_stock_db[compKey]; if(!item) return;
+            let oldCost = item.cost; let status = "stable"; let diffPer = 0;
+
+            // حساب فحص الكوست كنترول لو السعر زاد عن القديم
+            if (newPrice > oldCost) {
+                status = "up"; diffPer = (((newPrice - oldCost) / oldCost) * 100).toFixed(0);
+                if(typeof triggerSmartPriceSpikeAlertSystem === 'function') {
+                    triggerSmartPriceSpikeAlertSystem(compKey, oldCost, newPrice, diffPer);
+                }
+            }
+
+            // زيادة كمية المخزن وتثبيت الكوست الجديد لايف
+            item.qty = (item.qty || 0) + qty;
+            item.cost = newPrice;
+            localStorage.setItem('global_warehouse_stock_db', JSON.stringify(global_warehouse_stock_db));
+
+            // قيد الفاتورة في دفتر الجرد الملون الشيك التابع لواجهتك
+            let timeStr = new Date().toLocaleTimeString('ar-EG', {hour: '2-digit', minute:'2-digit'});
+            global_purchases_log.unshift({
+                date: timeStr, comp_name: item.name, qty: qty, old_price: oldCost, new_price: newPrice, status: status, diff_per: diffPer
+            });
+            localStorage.setItem('global_purchases_log', JSON.stringify(global_purchases_log));
+
+            // تصفير الخانات وإعادة إنبات الجدول لايف
+            document.getElementById('pur-component-price').value = '';
+            document.getElementById('pur-component-qty').value = '1';
+            renderPurchaseInvoicesTableLive();
+            
+            // ترحيل قذيفة التحديث التلقائي لمنيو الكاشير بره وجوه فوراً لحمايتك من الخسارة
+            if(typeof autoUpdateAllMenuFilesDueToPurchaseSpike === 'function') {
+                autoUpdateAllMenuFilesDueToPurchaseSpike(compKey, oldCost, newPrice);
+            }
+
+            alert("✅ تم قيد فاتورة البضاعة، وتحديث أرصدة المخزن والمنيو لايف بنجاح ساحق!");
+        }
+
+        // مسح وتصفير دوال التبديل والإخفاء القديمة نهائياً لمنع أي تهنيج أو عك بره في السطر الأفقي
+        function togglePurchaseFieldsSmartLive(val) {}
+        // دالة حركية تخفي خانة الكمية وقائمة الخامات لو البند اللّي بتسجله مصروف عام كهرباء من جيبك
+        function togglePurchaseFieldsSmartLive(val) {
+            let selectRow = document.getElementById('pur-component-select');
+            let qtyInput = document.getElementById('pur-component-qty');
+            if(val === "expense") {
+                if(selectRow) selectRow.disabled = true;
+                if(qtyInput) qtyInput.disabled = true;
+            } else {
+                if(selectRow) selectRow.disabled = false;
+                if(qtyInput) qtyInput.disabled = false;
+            }
+        }
+        // دالة الأمان الكبرى: تطلق إشعار فوري لواتساب المالك بالزيادة والأسعار الجديدة الموردة
+        function triggerSmartPriceSpikeAlertSystem(compKey, oldCost, newPrice, diffPer) {
+            let item = global_warehouse_stock_db[compKey];
+            let ownerPhone = "01009009096"; // تليفون المالك المعتمد بالسيستم لـ Solasta تبعا لأكوادك
+            
+            let whatsappMsg = `⚠️ تنبيه مالي طارئ - Solasta Cafe 💎\n\n` +
+                              `🚨 خامة [ ${item.name} ] سعرها زاد في المشتريات والمخزن!\n` +
+                              `💰 السعر القديم: ${oldCost.toFixed(1)} ج\n` +
+                              `📈 السعر الجديد المورد: ${newPrice.toFixed(1)} ج\n` +
+                              `📊 نسبة التضخم والزيادة: %${diffPer}\n\n` +
+                              `⚙️ تم تحديث تكلفة المشروبات (سعر الاستاف) وتعديل أسعار البيع تلقائياً في منيو الكاشير واللوحة الإدارية والأبلكيشن لحماية أرباحك الصافية لايف! 🎯`;
+            
+            // طرد وإطلاق رسالة الواتساب في تابة مستقلة في نفس الثانية
+            window.open(`https://whatsapp.com{ownerPhone}&text=${encodeURIComponent(whatsappMsg)}`, '_blank');
+            
+            // قذف الزحف المالي وتحديث المنيو والكوست تلقائياً في ثانية واحدة
+            autoUpdateAllMenuFilesDueToPurchaseSpike(compKey, oldCost, newPrice);
+        }
+        // دالة الزحف المالي: تلف على منيو الكاشير واللوحة والأبلكيشن وتزود فرق السعر (الزيادة × 3) أوتوماتيكياً
+        function autoUpdateAllMenuFilesDueToPurchaseSpike(compKey, oldPrice, newPrice) {
+            let priceDifference = newPrice - oldPrice; // قيمة الزيادة الصافية في الخامة بالمخزن
+            
+            // 1. جلب وتحديث أسعار الكوست (سعر الاستاف) جوه قاعدة داتا الكوست كنترول المشتركة
+            let global_costs_db = JSON.parse(localStorage.getItem('global_costs_db')) || {};
+            for (let prodName in global_costs_db) {
+                // رادار ذكي: لو اسم المنتج فيه "قهوة" أو "بن" والخامة اللّي زادت هي البن (comp_1)، بنرفع الكوست فوراً
+                if (prodName.includes("قهوة") && compKey === "comp_1") { global_costs_db[prodName] += priceDifference; }
+                if (prodName.includes("شاي") && compKey === "comp_4") { global_costs_db[prodName] += priceDifference; }
+                if (prodName.includes("شوكولاته") && compKey === "comp_3") { global_costs_db[prodName] += priceDifference; }
+            }
+            localStorage.setItem('global_costs_db', JSON.stringify(global_costs_db));
+
+            // 2. تحديث أسعار البيع النهائية للزبون (سعر البيع القديم + قيمة الزيادة في الخامة × 3 لضمان هامش الأرباح الصافي)
+            for (let cat in global_menu_products) {
+                global_menu_products[cat].forEach(p => {
+                    if (p.name.includes("قهوة") && compKey === "comp_1") { p.price += (priceDifference * 3); }
+                    if (p.name.includes("شاي") && compKey === "comp_4") { p.price += (priceDifference * 3); }
+                    if (p.name.includes("شوكولاته") && compKey === "comp_3") { p.price += (priceDifference * 3); }
+                });
+            }
+
+            // تسييل وترحيل القذيفة المالية للـ localStorage لتسمع فوراً جوه ملف الكاشير وفي الإعدادات وفي سيرفر الأبلكيشن
+            localStorage.setItem('global_menu_products', JSON.stringify(global_menu_products));
+            localStorage.setItem('prodMenu', JSON.stringify(global_menu_products));
+        }
+
+        // [رادار التسييل والفتح الأوتوماتيكي]: تشغيل الجداول فور فتح شاشة المشتريات
+        window.onload = function() {
+            populateWarehouseSelectSmart();
+            renderPurchaseInvoicesTableLive();
+        };
+    </script>
+</body>
+</html>
